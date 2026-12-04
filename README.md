@@ -25,7 +25,7 @@ The hero training log is also an illustrative replay (labelled as such on the ca
 | `components/bg/` | Fixed light-strand background (Three.js line strands, glow ribbons, particles; one shared GLSL field in `glsl.ts`) |
 | `components/sections/` | Nav, Hero (+ training card), stack strip, blue→black transition, About/Contact/Footer |
 | `components/ncm/` | NCM-Mini section: tokenizer, race, benchmark, stats, isometric chart, codebook meter |
-| `components/aether/` | ΛETHER pinned scene and the black-hole fragment shader |
+| `components/aether/` | ΛETHER scene: ray-marched Schwarzschild black hole (`shaders.ts`), text→particle sampler, engine + post chain (`engine.ts`), timeline (`timeline.ts`), tuning knobs (`config.ts`). Isolated preview at `/aether-test` (`?debug` shows fps/steps/particles, `?q=0…4` forces a quality level, `?lowgpu` shows the still fallback) |
 | `public/fallback/` | Static frames used on low-end devices / without WebGL (add `?lowgpu` to the URL to preview) |
 | `public/og.png` | Social preview image |
 

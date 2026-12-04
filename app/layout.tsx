@@ -59,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Marks JS as available before paint, so no-JS visitors never get hidden content. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
         <noscript>
-          <style>{`[style*="opacity:0"],[style*="opacity: 0"]{opacity:1!important;transform:none!important;filter:none!important}.js-only{display:none!important}#aether,#transition{height:auto!important}#transition{display:none}.aether-stage{position:relative!important;height:auto!important}.ae-caps-wrap{position:relative!important;display:flex!important;flex-direction:column;gap:3rem;padding:6rem 1.5rem}.ae-cap{position:static!important;opacity:1!important;filter:none!important;transform:none!important;visibility:visible!important}`}</style>
+          <style>{`[style*="opacity:0"],[style*="opacity: 0"]{opacity:1!important;transform:none!important;filter:none!important}[style*="visibility:hidden"]{visibility:visible!important}.js-only{display:none!important}#aether,#transition{height:auto!important}#transition{display:none}.aether-stage{position:relative!important;height:auto!important}.ae-caps-wrap{position:relative!important;display:flex!important;flex-direction:column;gap:3rem;padding:6rem 1.5rem}.ae-cap{position:static!important;opacity:1!important;filter:none!important;transform:none!important;visibility:visible!important}`}</style>
         </noscript>
         <script
           type="application/ld+json"
