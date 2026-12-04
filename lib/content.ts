@@ -1,8 +1,11 @@
 // Everything you are likely to edit lives here: links, copy fragments and chart data.
 
+/** Prefix a file in /public with the deploy base path (needed when served from a sub-path). */
+export const asset = (path: string) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`;
+
 export const SITE = {
   name: "Kushal Yadav",
-  url: "https://kushalyadav.me",
+  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://kushalyadav.me").replace(/\/$/, ""),
   email: "kushalyadavx0l@gmail.com",
   github: "https://github.com/KushalxYadav",
   instagram: "https://www.instagram.com/kesuuydv/",

@@ -31,4 +31,14 @@ The hero training log is also an illustrative replay (labelled as such on the ca
 
 ## Deploying
 
-`npm run build` writes a plain static site to `out/`. Host that folder anywhere (Vercel, Netlify, Cloudflare Pages, or GitHub Pages via an Actions workflow that builds and uploads `out/`).
+`.github/workflows/deploy.yml` builds the site and publishes it to GitHub Pages on every push to `main` (or by hand from the Actions tab).
+
+One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+The workflow reads the Pages URL from the repository settings, so the same build works on a custom domain (set it under Settings → Pages → Custom domain) and on `kushalxyadav.github.io/my-website/`. To reproduce a sub-path build locally:
+
+```bash
+BASE_PATH=/my-website SITE_URL=https://kushalxyadav.github.io/my-website npm run build
+```
+
+`out/` is a plain static site, so it can also go on Vercel, Netlify or Cloudflare Pages unchanged.

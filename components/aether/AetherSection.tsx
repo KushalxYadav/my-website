@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { gsap } from "gsap";
-import { AETHER_STEPS, LINKS } from "@/lib/content";
+import { AETHER_STEPS, asset, LINKS } from "@/lib/content";
 import { canUseWebGL, clamp01, isLowEnd, isSmallScreen, prefersReducedMotion, smooth } from "@/lib/gpu";
 import { MaybeLink } from "@/components/ui/primitives";
 import { useSmoothScroll } from "@/components/providers/SmoothScroll";
@@ -197,7 +197,7 @@ export default function AetherSection() {
             aria-hidden
             className="absolute inset-0 bg-cover bg-center"
             style={{
-              backgroundImage: "url(/fallback/blackhole.webp)",
+              backgroundImage: `url(${asset("/fallback/blackhole.webp")})`,
               opacity: step === N - 1 ? 0 : 1,
               transition: "opacity 1.6s cubic-bezier(0.22,1,0.36,1)",
             }}

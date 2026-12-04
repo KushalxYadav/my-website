@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { canUseWebGL, clamp01, isLowEnd, isSmallScreen, prefersReducedMotion, smooth } from "@/lib/gpu";
 import type { StrandsHandle } from "./strandsScene";
+import { asset } from "@/lib/content";
 
 /**
  * Fixed full-screen light-strand field behind the page.
@@ -107,7 +108,7 @@ export default function StrandsBackground() {
         className="strands-fallback absolute inset-0"
         style={
           mode === "static"
-            ? { backgroundImage: "url(/fallback/strands.webp)", backgroundSize: "cover", backgroundPosition: "center" }
+            ? { backgroundImage: `url(${asset("/fallback/strands.webp")})`, backgroundSize: "cover", backgroundPosition: "center" }
             : undefined
         }
       />

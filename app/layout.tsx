@@ -4,12 +4,12 @@ import { GeistMono } from "geist/font/mono";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "@fontsource-variable/inter/index.css";
 import "./globals.css";
-import { SITE } from "@/lib/content";
+import { asset, SITE } from "@/lib/content";
 
 const title = "Kushal Yadav: systems from scratch";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
+  metadataBase: new URL(SITE.url + "/"),
   title,
   description: SITE.description,
   authors: [{ name: SITE.name, url: SITE.url }],
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     description: SITE.description,
     images: ["/og.png"],
   },
-  icons: { icon: "/icon.svg" },
+  icons: { icon: asset("/icon.svg") },
 };
 
 export const viewport: Viewport = {
