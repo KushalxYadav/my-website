@@ -1,25 +1,18 @@
-import { AE, TL } from "./config";
+// Pure functions of the step position P ∈ [0, 7]: scrolling backwards replays everything in reverse.
+import { CONFIG } from "./config";
 
+export const STEPS = 7;
 export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const smooth = (a: number, b: number, x: number) => {
   const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-/** Expo-out style ease: fast start, long settle, no overshoot. */
-export const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3.2);
+/** quart-out: fast start, long settle, no overshoot */
+export const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 4);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export type V3 = [number, number, number];
-export type Cam = {
-  pos: V3;
-  right: V3;
-  up: V3;
-  fwd: V3;
-  tanF: number;
-  aspect: number;
-  shift: [number, number];
-  dist: number;
-};
+export type Cam = { pos: V3; right: V3; up: V3; fwd: V3; tanF: number; aspect: number; shift: [number, number]; dist: number };
 
 const norm = (v: V3): V3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -27,32 +20,48 @@ const norm = (v: V3): V3 => {
 };
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-/** Camera for step position P. Static from P = 6 on (the finale happens in the dark). */
-export function cameraAt(P: number, aspect: number, mobile: boolean, reduced = false): Cam {
-  const u = reduced ? 0.3 : clamp01(P / 6);
-  // log-space dolly: constant perceived approach speed, gently eased
-  const e = u * 0.72 + smooth(0, 1, u) * 0.28;
-  const dist = Math.exp(lerp(Math.log(AE.camDistStart), Math.log(AE.camDistEnd), e));
-  const elev = (lerp(AE.camElevStart, AE.camElevEnd, e) * Math.PI) / 180;
-  const roll = (lerp(AE.camRollStart, AE.camRollEnd, e) * Math.PI) / 180;
-  const pos: V3 = [0, dist * Math.sin(elev), dist * Math.cos(elev)];
-  const fwd = norm([-pos[0], -pos[1], -pos[2]]);
-  let right = norm(cross(fwd, [0, 1, 0]));
-  let up = cross(right, fwd);
-  // roll around the view axis
-  const cr = Math.cos(roll);
-  const sr = Math.sin(roll);
-  const r2: V3 = [right[0] * cr + up[0] * sr, right[1] * cr + up[1] * sr, right[2] * cr + up[2] * sr];
-  const u2: V3 = [up[0] * cr - right[0] * sr, up[1] * cr - right[1] * sr, up[2] * cr - right[2] * sr];
-  right = r2;
-  up = u2;
-  const base = mobile ? AE.holeShiftMobile : AE.holeShiftDesktop;
-  const toCentre = reduced ? 0 : smooth(4.55, 5.5, P);
-  const shift: [number, number] = [base[0] * (1 - toCentre), base[1] * (1 - toCentre)];
-  return { pos, right, up, fwd, tanF: Math.tan(((AE.fovDeg / 2) * Math.PI) / 180), aspect, shift, dist };
+/** Step zones (fractions of a step). */
+export function zones() {
+  const a = CONFIG.speed.appearRatio;
+  const h = CONFIG.speed.holdRatio;
+  return { appear: a, hold: h, dissolve: Math.max(0.05, 1 - a - h) };
+}
+/** Centre of step i's HOLD zone (where snapping and keyboard steps land). */
+export function holdCentre(i: number) {
+  if (i >= STEPS - 1) return STEPS - 1 + CONFIG.finale.sub[1] + (1 - CONFIG.finale.sub[1]) * 0.5;
+  const z = zones();
+  return i + z.appear + z.hold * 0.5;
+}
+export function inHold(P: number) {
+  const i = Math.floor(P);
+  if (i >= STEPS - 1) return P >= STEPS - 1 + CONFIG.finale.sub[1] - 0.02;
+  const z = zones();
+  const f = P - i;
+  return f >= z.appear && f <= z.appear + z.hold;
 }
 
-/** Project a world point to css px with a camera. */
+/** The camera dollies in slowly across steps 1–6 and tilts so the disk opens up. Static in the finale. */
+export function cameraAt(P: number, aspect: number, mobile: boolean, reduced = false): Cam {
+  const C = CONFIG.camera;
+  const u = reduced ? 0.25 : clamp01(P / 6);
+  const e = u * 0.75 + smooth(0, 1, u) * 0.25;
+  const dist = Math.exp(lerp(Math.log(C.distStart), Math.log(C.distEnd), e));
+  const elev = (lerp(C.elevStart, C.elevEnd, e) * Math.PI) / 180;
+  const roll = (lerp(C.rollStart, C.rollEnd, e) * Math.PI) / 180;
+  const pos: V3 = [0, dist * Math.sin(elev), dist * Math.cos(elev)];
+  const fwd = norm([-pos[0], -pos[1], -pos[2]]);
+  const r0 = norm(cross(fwd, [0, 1, 0]));
+  const u0 = cross(r0, fwd);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  const right: V3 = [r0[0] * cr + u0[0] * sr, r0[1] * cr + u0[1] * sr, r0[2] * cr + u0[2] * sr];
+  const up: V3 = [u0[0] * cr - r0[0] * sr, u0[1] * cr - r0[1] * sr, u0[2] * cr - r0[2] * sr];
+  const toCentre = reduced ? 0 : smooth(C.centreFrom, C.centreTo, P);
+  const sx = mobile ? 0 : C.holeShiftX;
+  const sy = mobile ? C.holeShiftMobileY : C.holeShiftY;
+  return { pos, right, up, fwd, tanF: Math.tan(((C.fov / 2) * Math.PI) / 180), aspect, shift: [sx * (1 - toCentre), sy * (1 - toCentre)], dist };
+}
+
+/** Project a world point to css px. */
 export function project(cam: Cam, w: V3, vw: number, vh: number): [number, number] {
   const q: V3 = [w[0] - cam.pos[0], w[1] - cam.pos[1], w[2] - cam.pos[2]];
   const z = q[0] * cam.fwd[0] + q[1] * cam.fwd[1] + q[2] * cam.fwd[2];
@@ -61,9 +70,7 @@ export function project(cam: Cam, w: V3, vw: number, vh: number): [number, numbe
   return [((x + 1) / 2) * vw, ((1 - y) / 2) * vh];
 }
 
-const bump = (i: number, P: number) => smooth(i - 0.15, i + 0.2, P) * (1 - smooth(i + 0.85, i + 1.1, P));
-
-export type Frame = {
+export type Timeline = {
   P: number;
   stars: number;
   disk: number;
@@ -72,52 +79,54 @@ export type Frame = {
   ring: number;
   horizon: number;
   core: number;
-  exposure: number; // black-hole exposure (finale fades it to 0)
-  scrim: number; // darkening behind the active caption
-  captionTau: number[]; // 0..1 dissolve progress per caption (0 = text, 1 = swallowed)
-  wordmarkTau: number; // 0 = text, 1 = still inside the hole
+  fade: number; // black-hole exposure (finale fades to pure black)
+  captionLight: number[]; // 0..1 per caption: gaining light / focus (1 = razor sharp)
+  captionDissolve: number[]; // 0..1 per caption: 0 = text, 1 = swallowed
+  wordmarkAssemble: number; // 0 = inside the hole, 1 = assembled
+  wordmarkFocus: number;
+  glint: number; // 0..1 sweep position
+  sub: number;
 };
 
-/** Everything the renderer needs, as a pure function of P: scrolling back plays it in reverse. */
-export function frameAt(P: number): Frame {
-  const feed = (i: number) => 0.22 * smooth(i + 0.8, i + 1.0, P); // swallowed captions feed their part
-  const captionTau = [0, 1, 2, 3, 4, 5].map((i) => clamp01((P - (i + TL.swap)) / TL.fallLen));
-  const f = TL.finale;
+/** Everything the scene needs, as a pure function of P. */
+export function timelineAt(P: number, reduced = false): Timeline {
+  const z = zones();
+  const H = CONFIG.highlight;
+  const bump = (i: number) => smooth(i - 0.05, i + z.appear, P) * (1 - smooth(i + 1 - z.dissolve * 0.3, i + 1.1, P));
+  const feed = (i: number) => H.feed * smooth(i + 1 - z.dissolve * 0.25, i + 1, P);
+  const captionLight: number[] = [];
+  const captionDissolve: number[] = [];
+  for (let i = 0; i < 6; i++) {
+    const f = P - i;
+    const appear = i === 0 ? smooth(-0.15, z.appear * 0.8, f) : easeOut((f - 0.02) / (z.appear * 0.85));
+    const dStart = z.appear + z.hold;
+    const dissolve = clamp01((f - dStart) / z.dissolve);
+    if (reduced) {
+      captionLight.push(smooth(0.02, z.appear, f) * (1 - smooth(1 - z.dissolve * 0.6, 1, f)));
+      captionDissolve.push(0);
+    } else {
+      captionLight.push(f < 0 ? 0 : appear);
+      captionDissolve.push(dissolve);
+    }
+  }
+  const F = CONFIG.finale;
+  const p6 = P - 6;
+  const lensLocal = clamp01((P - (2 + z.appear * 0.5)) / (z.hold + z.appear * 0.5));
   return {
     P,
-    stars: 0.55 + 0.9 * bump(0, P) + feed(0),
-    disk: 0.8 + 0.55 * bump(1, P) + feed(1),
-    lens: bump(2, P),
-    lensPos: lerp(-1.3, 1.3, clamp01((P - 2.05) / 0.85)),
-    ring: 0.45 + 1.8 * bump(3, P) + feed(3) * 2,
-    horizon: 0.15 + bump(4, P) + feed(4),
-    core: bump(5, P) + feed(5) * 0.6,
-    exposure: (0.25 + 0.75 * smooth(-0.2, 0.25, P)) * (1 - smooth(f.fade[0], f.fade[1], P)),
-    scrim: scrimAt(P, false),
-    captionTau,
-    wordmarkTau: 1 - clamp01((P - f.assemble[0]) / (f.assemble[1] - f.assemble[0])),
+    stars: 0.55 + H.stars * bump(0) + feed(0),
+    disk: 0.82 + H.disk * bump(1) + feed(1),
+    lens: H.lensWave * bump(2),
+    lensPos: lerp(-1.4, 1.4, easeOut(lensLocal)),
+    ring: 0.6 + H.ringFlare * bump(3) + feed(3) * 3,
+    horizon: 0.2 + H.horizon * bump(4) + feed(4) * 2,
+    core: H.core * bump(5) + feed(5),
+    fade: (0.15 + 0.85 * smooth(-0.25, 0.2, P)) * (1 - smooth(F.fade[0], F.fade[1], p6)),
+    captionLight,
+    captionDissolve,
+    wordmarkAssemble: reduced ? smooth(F.assemble[0], F.assemble[1], p6) : clamp01((p6 - F.assemble[0]) / (F.assemble[1] - F.assemble[0])),
+    wordmarkFocus: smooth(F.focus[0], F.focus[1], p6),
+    glint: clamp01((p6 - F.glint[0]) / (F.glint[1] - F.glint[0])),
+    sub: smooth(F.sub[0], F.sub[1], p6),
   };
-}
-
-/** Dark scrim behind the active caption, so the growing disk never fights the text. Fades as the text dissolves. */
-export function scrimAt(P: number, reduced: boolean) {
-  let m = 0;
-  for (let i = 0; i < 6; i++) {
-    const local = P - i;
-    const appear = smooth(-0.15, 0.15, local);
-    const leave = reduced ? smooth(0.8, 0.98, local) : smooth(TL.swap, TL.swap + TL.fallLen * 0.45, local);
-    m = Math.max(m, appear * (1 - leave));
-  }
-  return m;
-}
-
-/** DOM caption light: focus pull in, hold, then instantly handed to the particles at the swap point. */
-export function captionLight(i: number, P: number, reduced: boolean) {
-  if (reduced) {
-    const local = P - i;
-    return smooth(-0.1, 0.15, local) * (1 - smooth(0.8, 0.98, local));
-  }
-  const local = P - i;
-  const appear = i === 0 ? smooth(-0.12, 0.12, local) : smooth(TL.appear[0], TL.appear[1], local);
-  return local < TL.swap ? appear : 0;
 }
