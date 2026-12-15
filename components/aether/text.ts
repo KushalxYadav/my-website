@@ -167,7 +167,10 @@ export function buildTextMeshes(glyphs: Glyph[], delays: Float32Array, opts: { d
     const vis = float(1).sub(smoothstep(0, 0.015, t));
     // one glint, a soft band sweeping across the wordmark
     const gl = exp(attribute("aGx", "float").sub(glint).div(0.07).pow(2).negate());
-    const color = mix(attribute("aColor", "vec3"), vec3(0.906, 0.953, 0.984), gl.mul(0.85));
+    // while the glint passes, the letters dip a touch so a pure-white band reads against them
+    const passing = smoothstep(-0.25, 0.0, glint).mul(float(1).sub(smoothstep(1.0, 1.25, glint)));
+    const base = attribute("aColor", "vec3").mul(float(1).sub(passing.mul(0.22)));
+    const color = mix(base, vec3(1, 1, 1), gl.mul(passing));
     m.colorNode = color;
     m.opacityNode = cov.mul(light).mul(vis);
     const mesh = new THREE.Mesh(geo, m);

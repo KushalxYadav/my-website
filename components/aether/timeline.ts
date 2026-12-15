@@ -45,7 +45,9 @@ export function cameraAt(P: number, aspect: number, mobile: boolean, reduced = f
   const C = CONFIG.camera;
   const u = reduced ? 0.25 : clamp01(P / 6);
   const e = u * 0.75 + smooth(0, 1, u) * 0.25;
-  const dist = Math.exp(lerp(Math.log(C.distStart), Math.log(C.distEnd), e));
+  // portrait screens are narrow: stand further back as the camera closes in, so the shadow never overfills the width
+  const portrait = Math.min(1.8, Math.max(1, 0.75 / aspect));
+  const dist = Math.exp(lerp(Math.log(C.distStart), Math.log(C.distEnd), e)) * lerp(1, portrait, e);
   const elev = (lerp(C.elevStart, C.elevEnd, e) * Math.PI) / 180;
   const roll = (lerp(C.rollStart, C.rollEnd, e) * Math.PI) / 180;
   const pos: V3 = [0, dist * Math.sin(elev), dist * Math.cos(elev)];

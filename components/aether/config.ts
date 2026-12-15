@@ -29,7 +29,7 @@ export const CONFIG = {
   /* ---------------- camera ---------------- */
   camera: {
     distStart: 34,
-    distEnd: 4.7,
+    distEnd: 3.7,
     elevStart: 5.5, // degrees above the disk plane
     elevEnd: 15,
     rollStart: -8,

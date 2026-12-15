@@ -395,8 +395,8 @@ export function createBlackHoleNode(U: BHUniforms, T: BHTextures) {
 
     const outCol = col.add(float(1).sub(alpha).mul(bg)).toVar();
     // caption scrim: darkens the hole behind the active caption (desktop: left, mobile: bottom)
-    const m = select(U.mobile.greaterThan(0.5), float(1).sub(smoothstep(0, 0.5, float(1).sub(screenUV.y))), float(1).sub(smoothstep(0.04, 0.62, screenUV.x)));
-    return vec4(outCol.mul(U.fade).mul(float(1).sub(U.scrim.mul(0.9).mul(m))), 1);
+    const m = select(U.mobile.greaterThan(0.5), float(1).sub(smoothstep(0.3, 0.55, float(1).sub(screenUV.y))), float(1).sub(smoothstep(0.34, 0.62, screenUV.x)));
+    return vec4(outCol.mul(U.fade).mul(float(1).sub(U.scrim.mul(0.97).mul(m))), 1);
   })();
 
   // b of a table row (log spacing), used for the footprint derivative

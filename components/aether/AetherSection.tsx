@@ -49,6 +49,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const backRef = useRef<HTMLDivElement>(null);
   const capRefs = useRef<(HTMLLIElement | null)[]>([]);
   const wordmarkRef = useRef<HTMLHeadingElement>(null);
   const subRef = useRef<HTMLDivElement>(null);
@@ -75,11 +76,12 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       scrollTo: (y, o) => scrollTo(y, o),
     });
     govRef.current = gov;
+    if (debug) (window as unknown as { __aether?: Governor }).__aether = gov; // /aether-test only: lets tests read P
     return () => {
       gov.destroy();
       govRef.current = null;
     };
-  }, [mode, getLenis, scrollTo]);
+  }, [mode, getLenis, scrollTo, debug]);
 
   // engine + scene (lazy, behind the loader line)
   useEffect(() => {
@@ -212,6 +214,8 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
         const o = plain ? tl.captionLight[i] : 0;
         el.style.opacity = o.toFixed(3);
       });
+      // plain modes: the backdrop is a still, so the finale's fade to black is a plain opacity fade
+      if (backRef.current) backRef.current.style.opacity = plain ? tl.fade.toFixed(3) : "1";
       if (wordmarkRef.current) wordmarkRef.current.style.opacity = plain ? String(tl.wordmarkFocus) : "0";
       if (subRef.current) {
         subRef.current.style.opacity = tl.sub.toFixed(3);
@@ -280,6 +284,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       style={{ height: `${STEPS * CONFIG.speed.stepLength + 100}vh` }}
     >
       <div ref={stageRef} className="aether-stage sticky top-0 h-[100svh] overflow-hidden bg-black">
+        <div ref={backRef} className="absolute inset-0">
         {live && (
           <canvas
             ref={canvasRef}
@@ -295,9 +300,9 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
             alt=""
             aria-hidden
             className="absolute inset-0 h-full w-full object-cover object-[62%_50%]"
-            style={{ transition: "opacity 1.6s cubic-bezier(0.22,1,0.36,1)", opacity: step === STEPS - 1 ? 0 : 1 }}
           />
         )}
+        </div>
         {mode === "static" && (
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.85)_0%,transparent_55%)] md:bg-[linear-gradient(90deg,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.6)_30%,transparent_60%)]" />
         )}
@@ -336,7 +341,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
         </ol>
 
         {/* Finale */}
-        <div className="absolute inset-0 grid place-items-center px-6 text-center">
+        <div className="ae-finale absolute inset-0 grid place-items-center px-6 text-center">
           <div>
             <h2
               id="aether-title"

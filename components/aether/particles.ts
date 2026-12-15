@@ -224,11 +224,16 @@ export function createParticles(data: ParticleData, opts: { emerge: boolean }) {
     const diskness = smoothstep(0.22, 0.7, t);
     const B = pow(g, 3).mul(1.6).add(0.25);
     const dcol = palette(log2(B.add(1e-3)).add(4.2).div(7.2)).mul(B);
-    const col = mix(mix(restCol, lin("#E7F3FB").mul(1.6), smoothstep(0, 0.08, t)), dcol, diskness).mul(brightness);
+    // in flight the dust cools from ice to lavender before it meets the disk, so a dim streak never reads as grey
+    const flight = mix(lin("#E7F3FB").mul(0.9), lin("#979AEA").mul(1.15), smoothstep(0.05, 0.2, t));
+    const col = mix(mix(restCol, flight, smoothstep(0, 0.08, t)), dcol, diskness).mul(brightness);
     const horizon = opts.emerge ? float(1).sub(smoothstep(0.85, 1, t)) : smoothstep(1.0, 1.55, r);
     const appear = smoothstep(0, 0.02, t); // hidden while the glyph itself is still drawn
-    const spread = size.div(max(len, 1e-3)); // energy conservation along the streak
-    const alpha = cov.mul(weight).mul(horizon).mul(appear).mul(mix(float(1), spread.mul(0.8), moving));
+    // energy conservation: each particle carries exactly the light of the text area it came from,
+    // however large its disc or streak is drawn (effective quad area ≈ 0.42 · (len+2)(size+2))
+    const sp = spacing.mul(dpr);
+    const energy = sp.mul(sp).div(len.add(2).mul(size.add(2)).mul(0.42));
+    const alpha = cov.mul(weight).mul(horizon).mul(appear).mul(energy);
     const vCol = varying(col);
     const vAlpha = varying(alpha);
     // anti-aliased disc / capsule with a smooth gaussian falloff (never a square pixel)
