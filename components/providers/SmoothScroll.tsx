@@ -8,12 +8,18 @@ import { MotionConfig } from "framer-motion";
 
 gsap.registerPlugin(ScrollTrigger);
 
+type ScrollOpts = { immediate?: boolean; offset?: number; duration?: number; easing?: (t: number) => number; onComplete?: () => void; focus?: boolean };
 type Ctx = {
-  scrollTo: (target: string | number | HTMLElement, opts?: { immediate?: boolean; offset?: number }) => void;
+  scrollTo: (target: string | number | HTMLElement, opts?: ScrollOpts) => void;
   reducedMotion: boolean;
+  /** The Lenis instance (null with reduced motion). Sections may tune its options while pinned. */
+  getLenis: () => Lenis | null;
 };
 
-const ScrollCtx = createContext<Ctx>({ scrollTo: () => {}, reducedMotion: false });
+const ScrollCtx = createContext<Ctx>({ scrollTo: () => {}, reducedMotion: false, getLenis: () => null });
+
+/** True while a scroll was started by code (anchor links, keyboard steps, snapping), not by the user. */
+export const programmaticScroll = { active: false };
 export const useSmoothScroll = () => useContext(ScrollCtx);
 
 export function useReducedMotion() {
@@ -68,16 +74,25 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     else if (target instanceof HTMLElement) el = target;
 
     if (lenisRef.current) {
+      programmaticScroll.active = true;
       lenisRef.current.scrollTo(el ?? (target as number), {
         offset,
         immediate: opts?.immediate,
-        duration: 1.4,
+        duration: opts?.duration ?? 1.4,
+        easing: opts?.easing,
+        force: true,
+        onComplete: () => {
+          programmaticScroll.active = false;
+          opts?.onComplete?.();
+        },
       });
+      if (opts?.immediate) programmaticScroll.active = false;
     } else {
       const y = el ? el.getBoundingClientRect().top + window.scrollY + offset : (target as number);
       window.scrollTo({ top: y, behavior: opts?.immediate ? "auto" : "smooth" });
+      opts?.onComplete?.();
     }
-    if (el) {
+    if (el && opts?.focus !== false) {
       // move keyboard focus to the target for screen reader / keyboard users
       if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
       el.focus({ preventScroll: true });
@@ -103,7 +118,7 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
   }, [scrollTo]);
 
   return (
-    <ScrollCtx.Provider value={{ scrollTo, reducedMotion }}>
+    <ScrollCtx.Provider value={{ scrollTo, reducedMotion, getLenis: () => lenisRef.current }}>
       <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </ScrollCtx.Provider>
   );

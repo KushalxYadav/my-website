@@ -25,9 +25,31 @@ The hero training log is also an illustrative replay (labelled as such on the ca
 | `components/bg/` | Fixed light-strand background (Three.js line strands, glow ribbons, particles; one shared GLSL field in `glsl.ts`) |
 | `components/sections/` | Nav, Hero (+ training card), stack strip, blue→black transition, About/Contact/Footer |
 | `components/ncm/` | NCM-Mini section: tokenizer, race, benchmark, stats, isometric chart, codebook meter |
-| `components/aether/` | ΛETHER scene: ray-marched Schwarzschild black hole (`shaders.ts`), text→particle sampler, engine + post chain (`engine.ts`), timeline (`timeline.ts`), tuning knobs (`config.ts`). Isolated preview at `/aether-test` (`?debug` shows fps/steps/particles, `?q=0…4` forces a quality level, `?lowgpu` shows the still fallback) |
-| `public/fallback/` | Static frames used on low-end devices / without WebGL (add `?lowgpu` to the URL to preview) |
+| `components/aether/` | ΛETHER section (see below) |
+| `public/fallback/` | Static frame for the background strands on low-end devices / without WebGL (add `?lowgpu` to the URL to preview) |
+| `public/aether/` | ΛETHER assets: star catalogue, Milky Way, blue noise, MSDF font atlases, the 4K fallback still |
 | `public/og.png` | Social preview image |
+
+## ΛETHER OS section
+
+A pinned, scroll-scrubbed fall into a Schwarzschild black hole, rendered with three's `WebGPURenderer` (TSL shaders, automatic WebGL2 fallback).
+
+| File | What |
+| --- | --- |
+| `config.ts` | **Every tuning value** (`CONFIG.speed.stepLength`, `scrub`, `maxStepsPerSecond`, `holdRatio`, camera, disk, stars, render, particles…) |
+| `geodesics.ts` (+ `.worker.ts`) | RK4-integrated null geodesics, tabulated once per impact parameter (built in a worker at load) |
+| `blackhole.ts` | The full-screen shader: lensed thin disk (FBM grooves, Keplerian shear, Doppler + gravitational shift), photon rings, lensed stars and Milky Way |
+| `stars.ts` | Hipparcos star catalogue (real positions, magnitudes, B–V colours) in a cube-face grid |
+| `engine.ts` | Renderer, progressive accumulation (jittered samples while idle), bloom (`bloom.ts`), AgX/ACES tone mapping, blue-noise dither |
+| `text.ts`, `particles.ts`, `scene.ts` | MSDF captions laid over the real HTML text, and the text→particle dissolve into the disk (a pure function of scroll, so it reverses exactly) |
+| `timeline.ts`, `scroll.ts` | Step zones (appear / hold / dissolve), camera path, and the scroll governor (velocity clamp, snap to HOLD, one step per arrow / Page key) |
+| `AetherSection.tsx` | The section: live / reduced-motion / static modes, preloader, captions, step indicator |
+
+**`/aether-test`** shows the section on its own with a lil-gui panel (`?nogui` hides it; "copy CONFIG as JSON" exports your tuning). Any value can be set from the URL, e.g. `?speed.scrub=1.5&disk.octaves=6`. `?webgl` forces the WebGL2 backend and `?lowgpu` shows the static fallback.
+
+Fallbacks: `prefers-reduced-motion` gets one still frame with plain fades; devices without WebGPU/WebGL2 (or weak ones) get `public/aether/still-4k.webp` plus normal text. To regenerate that still from the same shader (256 samples per pixel), open `/aether-test?still&w=3840&h=2160&spp=256&P=1.45` in a 3840×2160 window and save `window.__still` (a PNG data URL) as WebP.
+
+`node scripts/build-aether-assets.mjs` rebuilds `public/aether/` (stars, Milky Way, blue noise, MSDF atlases) from the dev dependencies.
 
 ## Deploying
 

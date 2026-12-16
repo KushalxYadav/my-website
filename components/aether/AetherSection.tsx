@@ -1,23 +1,18 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { AETHER_STEPS, asset, LINKS } from "@/lib/content";
-import { isLowEnd } from "@/lib/gpu";
 import { useSmoothScroll } from "@/components/providers/SmoothScroll";
-import { AE, TL } from "./config";
-import { cameraAt, captionLight, frameAt, project, scrimAt, smooth, type Cam } from "./timeline";
+import { CONFIG } from "./config";
+import { cameraAt, holdCentre, STEPS, timelineAt } from "./timeline";
+import { createGovernor, type Governor } from "./scroll";
 import type { Engine } from "./engine";
 
-gsap.registerPlugin(ScrollTrigger);
-
-const N = AETHER_STEPS.length; // 7
 const CAPTIONS = AETHER_STEPS.slice(0, 6);
-const LAYER_LABEL = ["services", "shell", "glass", "protocol", "compositor", "kernel"];
+const LAYER = ["services", "shell", "glass", "protocol", "compositor", "kernel"];
 const FINAL = AETHER_STEPS[6];
 
-/** Each word in its own span so the canvas can redraw the exact DOM layout. */
+/** Each word in its own span: the canvas reads the browser's exact glyph positions from these. */
 function Words({ text }: { text: string }) {
   const parts = text.split(" ");
   return (
@@ -32,15 +27,18 @@ function Words({ text }: { text: string }) {
   );
 }
 
-type Mode = "pending" | "webgl" | "reduced" | "static";
+type Mode = "pending" | "live" | "reduced" | "static";
 
-function hasWebGL2() {
+function canRunGPU() {
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  if (new URLSearchParams(location.search).has("lowgpu")) return false;
+  if (nav.connection?.saveData) return false;
+  if ((nav.hardwareConcurrency ?? 8) <= 2 || (nav.deviceMemory ?? 8) <= 2) return false;
+  if ("gpu" in navigator) return true;
   try {
-    const c = document.createElement("canvas");
-    const gl = c.getContext("webgl2");
-    if (!gl) return false;
-    const ok = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const ok = !!gl && !!gl.getExtension("EXT_color_buffer_float");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
     return ok;
   } catch {
     return false;
@@ -51,240 +49,243 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const capRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const wordmarkRef = useRef<HTMLParagraphElement>(null);
-  const glintRef = useRef<HTMLSpanElement>(null);
+  const backRef = useRef<HTMLDivElement>(null);
+  const capRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const wordmarkRef = useRef<HTMLHeadingElement>(null);
   const subRef = useRef<HTMLDivElement>(null);
-  const debugRef = useRef<HTMLPreElement>(null);
-  const scrimRef = useRef<HTMLDivElement>(null);
-  const engineRef = useRef<Engine | null>(null);
-  const targetP = useRef(0);
-  const P = useRef(0);
+  const statsRef = useRef<HTMLPreElement>(null);
+  const govRef = useRef<Governor | null>(null);
   const [mode, setMode] = useState<Mode>("pending");
+  const [progress, setProgress] = useState(0);
+  const [ready, setReady] = useState(false);
   const [step, setStep] = useState(0);
-  const { scrollTo } = useSmoothScroll();
+  const { scrollTo, getLenis } = useSmoothScroll();
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const forceStatic = new URLSearchParams(location.search).has("lowgpu");
-    if (forceStatic || isLowEnd() || !hasWebGL2()) setMode("static");
-    else setMode(reduced ? "reduced" : "webgl");
+    setMode(!canRunGPU() ? "static" : reduced ? "reduced" : "live");
   }, []);
 
-  // scroll → target step position (0..7)
+  // scroll governor (all modes: it also drives the plain caption fades)
   useEffect(() => {
-    const st = ScrollTrigger.create({
-      trigger: sectionRef.current!,
-      start: "top top",
-      end: "bottom bottom",
-      onUpdate: (s) => (targetP.current = s.progress * N),
-      onRefresh: (s) => (targetP.current = s.progress * N),
+    if (mode === "pending") return;
+    const gov = createGovernor({
+      section: sectionRef.current!,
+      getLenis,
+      reduced: mode !== "live",
+      scrollTo: (y, o) => scrollTo(y, o),
     });
-    return () => st.kill();
-  }, []);
+    govRef.current = gov;
+    if (debug) (window as unknown as { __aether?: Governor }).__aether = gov; // /aether-test only: lets tests read P
+    return () => {
+      gov.destroy();
+      govRef.current = null;
+    };
+  }, [mode, getLenis, scrollTo, debug]);
 
-  // engine (lazy) + particle sampling
+  // engine + scene (lazy, behind the loader line)
   useEffect(() => {
-    if (mode !== "webgl" && mode !== "reduced") return;
-    const animate = mode === "webgl";
+    if (mode !== "live" && mode !== "reduced") return;
     let cancelled = false;
     let engine: Engine | null = null;
+    let raf = 0;
     let visible = false;
-    let resampleTimer: ReturnType<typeof setTimeout> | undefined;
+    let started = false;
+    let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+    let scene: Awaited<ReturnType<typeof import("./scene")["createScene"]>> | null = null;
+    const animate = mode === "live";
+    const query = new URLSearchParams(location.search);
 
-    const layout = () => {
-      const st = stageRef.current!;
-      const w = st.clientWidth;
-      const h = st.clientHeight;
-      return { w, h, aspect: w / h, mobile: w < 768 };
+    const rebuild = () => {
+      if (!scene || !stageRef.current) return;
+      scene.build(stageRef.current, capRefs.current.filter(Boolean) as HTMLElement[], wordmarkRef.current!, animate);
     };
 
-    const resample = async () => {
-      if (!engine || !animate) return;
-      await document.fonts?.ready;
-      await Promise.all([
-        document.fonts?.load('300 32px "Inter Variable"'),
-        document.fonts?.load('500 12px "Inter Variable"'),
-      ]).catch(() => {});
-      if (cancelled || !engine) return;
-      const { sampleText } = await import("./textSampler");
-      const { w, h, aspect, mobile } = layout();
-      const stage = stageRef.current!;
-      for (let i = 0; i < 7; i++) {
-        const el = i < 6 ? capRefs.current[i] : wordmarkRef.current;
-        if (!el) continue;
-        const sc = i < 6 ? cameraAt(i + TL.swap, aspect, mobile) : cameraAt(6.7, aspect, mobile);
-        const hole = project(sc, [0, 0, 0], w, h);
-        const data = sampleText(el, stage, {
-          maxParticles: i < 6 ? AE.maxParticlesPerCaption : AE.maxParticlesWordmark,
-          towards: i < 6 ? hole : [w / 2, h / 2],
-          seed: 101 + i * 7,
-        });
-        engine.setParticles(i, data);
-        // yield so sampling never blocks scrolling
-        await new Promise((r) => setTimeout(r, 0));
-        if (cancelled) return;
+    const start = async () => {
+      started = true;
+      const [{ createEngine }, { createScene, loadFonts }] = await Promise.all([import("./engine"), import("./scene")]);
+      if (cancelled) return;
+      try {
+        await document.fonts?.load('300 32px "Inter Variable"');
+        await document.fonts?.load('500 12px "Inter Variable"');
+        const base = asset("");
+        const [e, fonts] = await Promise.all([
+          createEngine(canvasRef.current!, { base, forceWebGL: query.has("webgl"), onProgress: (p) => !cancelled && setProgress(p * 0.9) }),
+          loadFonts(base),
+        ]);
+        if (cancelled) return e.destroy();
+        engine = e;
+        scene = createScene(e, fonts);
+        rebuild();
+        setProgress(1);
+        setReady(true);
+        loop(performance.now());
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) setMode("static");
       }
     };
 
-    const io = new IntersectionObserver(
-      ([e]) => {
-        visible = e.isIntersecting;
-        if (visible && !engine) {
-          import("./engine").then(({ createEngine }) => {
-            if (cancelled || !canvasRef.current || engine) return;
-            try {
-              const q = new URLSearchParams(location.search).get("q");
-              engine = createEngine(canvasRef.current, { animate, quality: q ? Number(q) : undefined });
-              engineRef.current = engine;
-              if (!animate) {
-                const { aspect, mobile } = layout();
-                // a single still frame, disk lit
-                engine.setState({ frame: frameAt(1.5), cam: cameraAt(1.5, aspect, mobile, true), swapCams: [] });
-              }
-              engine.setActive(visible);
-              resample();
-            } catch {
-              setMode("static");
-            }
-          });
-        }
-        engine?.setActive(visible);
-      },
-      { rootMargin: "100% 0px 100% 0px" },
-    );
-    io.observe(sectionRef.current!);
-
-    const onResize = () => {
-      clearTimeout(resampleTimer);
-      resampleTimer = setTimeout(() => {
-        if (!animate && engine) {
-          const { aspect, mobile } = layout();
-          engine.setState({ frame: frameAt(1.5), cam: cameraAt(1.5, aspect, mobile, true), swapCams: [] });
-        }
-        resample();
-      }, 250);
-    };
-    window.addEventListener("resize", onResize);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(resampleTimer);
-      io.disconnect();
-      window.removeEventListener("resize", onResize);
-      engine?.destroy();
-      engineRef.current = null;
-    };
-  }, [mode]);
-
-  // per frame: P smoothing, DOM captions, engine state
-  useEffect(() => {
-    if (mode === "pending") return;
-    const plain = mode !== "webgl"; // reduced motion / static: plain fades
-    let raf = 0;
     let last = performance.now();
-    let lastStep = -1;
-    let lastDebug = 0;
+    let lastP = -1;
+    let stillDone = false;
+    let lastStats = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      const k = plain ? 1 : 1 - Math.exp(-dt * 7);
-      P.current += (targetP.current - P.current) * k;
-      if (Math.abs(targetP.current - P.current) < 1e-4) P.current = targetP.current;
-      const p = P.current;
-      const f = TL.finale;
+      if (!engine || !scene || !stageRef.current) return;
+      if (!visible || document.hidden) return;
+      const P = govRef.current?.P ?? 0; // stepped once per frame by the DOM loop
+      const w = stageRef.current.clientWidth, h = stageRef.current.clientHeight;
+      const tl = timelineAt(animate ? P : 1.45, !animate);
+      const camP = animate ? P : 1.45;
+      const changed = Math.abs(P - lastP) > 1e-5;
+      lastP = P;
+      // reduced motion: one high-quality still, no camera move, no particles
+      if (!animate) {
+        if (!stillDone) {
+          engine.setFrame({ cam: cameraAt(camP, w / h, w < 768, true), stars: tl.stars, disk: tl.disk, lens: 0, lensPos: 0, ring: tl.ring, horizon: tl.horizon, core: 0, fade: 1, scrim: 0.5 }, true);
+          void engine.renderStill(32);
+          stillDone = true;
+        }
+        return;
+      }
+      // the scrim follows the active caption's real layout box (plus a margin), so only the text's background darkens
+      const lights = tl.captionLight.map((l, i) => Math.max(0, l * (1 - tl.captionDissolve[i] * 1.6)));
+      let ai = 0;
+      for (let i = 1; i < lights.length; i++) if (lights[i] > lights[ai]) ai = i;
+      const cap = capRefs.current[ai];
+      let scrimRect: [number, number, number, number] = [0, 0, 0, 0];
+      if (cap) {
+        const sr = stageRef.current.getBoundingClientRect();
+        const r = cap.getBoundingClientRect();
+        const pad = 28;
+        scrimRect = [(r.left - sr.left - pad) / w, (r.top - sr.top - pad) / h, (r.right - sr.left + pad) / w, (r.bottom - sr.top + pad) / h];
+      }
+      engine.setFrame(
+        { cam: cameraAt(P, w / h, w < 768), stars: tl.stars, disk: tl.disk, lens: tl.lens, lensPos: tl.lensPos, ring: tl.ring, horizon: tl.horizon, core: tl.core, fade: tl.fade, scrim: lights[ai], scrimRect },
+        changed,
+      );
+      scene.update(tl, cameraAt(P, w / h, w < 768), [w, h]);
+      engine.render(dt);
+      if (debug && statsRef.current && now - lastStats > 250) {
+        lastStats = now;
+        const i = engine.info();
+        statsRef.current.textContent = `${i.backend}  ${i.width}×${i.height}@${i.dpr}x  ${i.ms.toFixed(1)}ms  spp ${Math.min(i.samples, CONFIG.render.accumSamples)}  quality ${i.quality}  P ${P.toFixed(3)}`;
+      }
+    };
 
-      // captions: gain light (focus pull), then hand off to particles at the swap point
+    const io = new IntersectionObserver(
+      ([en]) => {
+        visible = en.isIntersecting;
+        if (visible && !started) start();
+      },
+      { rootMargin: "150% 0px 150% 0px" },
+    );
+    io.observe(sectionRef.current!);
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        engine?.resize();
+        rebuild();
+        stillDone = false;
+      }, 200);
+    };
+    window.addEventListener("resize", onResize);
+    // StrictMode mounts effects twice in dev: never build a second renderer on the same canvas
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      window.removeEventListener("resize", onResize);
+      clearTimeout(resizeTimer);
+      scene?.clear();
+      engine?.destroy();
+    };
+  }, [mode, debug]);
+
+  // DOM side every frame: plain fades in reduced/static mode, sub + links, step indicator
+  useEffect(() => {
+    if (mode === "pending") return;
+    const plain = mode !== "live";
+    let raf = 0;
+    let lastStep = -1;
+    let last = performance.now();
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const gov = govRef.current;
+      if (!gov) return;
+      gov.update(dt); // the one place the animation position advances
+      const P = gov.P;
+      const tl = timelineAt(P, plain);
       capRefs.current.forEach((el, i) => {
         if (!el) return;
-        const o = captionLight(i, p, plain);
+        const o = plain ? tl.captionLight[i] : 0;
         el.style.opacity = o.toFixed(3);
-        el.style.filter = plain || o > 0.995 ? "none" : `blur(${((1 - o) * 9).toFixed(2)}px)`;
-        el.style.visibility = o < 0.002 ? "hidden" : "visible";
       });
-      // reduced motion / still image: darken the picture behind the caption with CSS instead
-      if (plain && scrimRef.current) scrimRef.current.style.opacity = scrimAt(p, true).toFixed(3);
-      // wordmark: assembled by particles, then the DOM text takes over and one glint passes
-      const wm = wordmarkRef.current;
-      if (wm) {
-        const o = plain ? smooth(6.2, 6.6, p) : p >= f.assemble[1] ? 1 : 0;
-        wm.style.opacity = String(o);
-        wm.style.visibility = o < 0.002 ? "hidden" : "visible";
+      // plain modes: the backdrop is a still, so the finale's fade to black is a plain opacity fade
+      if (backRef.current) backRef.current.style.opacity = plain ? tl.fade.toFixed(3) : "1";
+      if (wordmarkRef.current) wordmarkRef.current.style.opacity = plain ? String(tl.wordmarkFocus) : "0";
+      if (subRef.current) {
+        subRef.current.style.opacity = tl.sub.toFixed(3);
+        subRef.current.style.filter = plain || tl.sub > 0.995 ? "none" : `blur(${((1 - tl.sub) * 6).toFixed(2)}px)`;
+        subRef.current.style.visibility = tl.sub < 0.002 ? "hidden" : "visible";
       }
-      const g = glintRef.current;
-      if (g) {
-        const t = smooth(f.glint[0], f.glint[1], p);
-        g.style.backgroundPosition = `${(130 - 160 * t).toFixed(1)}% 0`;
-        g.style.opacity = !plain && t > 0 && t < 1 ? "1" : "0";
-      }
-      const sub = subRef.current;
-      if (sub) {
-        const o = smooth(f.sub[0], f.sub[1], p);
-        sub.style.opacity = o.toFixed(3);
-        sub.style.filter = plain || o > 0.995 ? "none" : `blur(${((1 - o) * 6).toFixed(2)}px)`;
-        sub.style.visibility = o < 0.002 ? "hidden" : "visible";
-      }
-      if (plain && canvasRef.current) canvasRef.current.style.opacity = String(1 - smooth(f.fade[0], f.fade[1], p));
-
-      const s = Math.min(N - 1, Math.max(0, Math.floor(p)));
+      const s = Math.min(STEPS - 1, Math.max(0, Math.round(P - 0.45)));
       if (s !== lastStep) {
         lastStep = s;
         setStep(s);
       }
-
-      const engine = engineRef.current;
-      const stage = stageRef.current;
-      if (engine && stage && !plain) {
-        const w = stage.clientWidth;
-        const h = stage.clientHeight;
-        const aspect = w / h;
-        const mobile = w < 768;
-        const swapCams: Cam[] = [];
-        for (let i = 0; i < 6; i++) swapCams.push(cameraAt(i + TL.swap, aspect, mobile));
-        swapCams.push(cameraAt(6.7, aspect, mobile));
-        engine.setState({ frame: frameAt(p), cam: cameraAt(p, aspect, mobile), swapCams });
-      }
-      if (debug && debugRef.current && now - lastDebug > 250 && engine) {
-        lastDebug = now;
-        const i = engine.info();
-        debugRef.current.textContent = `P ${p.toFixed(2)}  fps ${i.fps.toFixed(0)}  steps ${i.steps}  scale ${i.scale}  particles ${i.particles}`;
-      }
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [mode, debug]);
+  }, [mode]);
 
-  // keyboard: jump between the 7 steps while the scene is pinned
-  const goTo = (i: number) => {
-    const el = sectionRef.current!;
-    const top = el.getBoundingClientRect().top + window.scrollY;
-    const range = el.offsetHeight - window.innerHeight;
-    const at = i === N - 1 ? 6.98 : i + 0.3;
-    scrollTo(top + (at / N) * range, { immediate: mode !== "webgl" });
-  };
+  // keyboard: arrows / Page keys / space move exactly one step while pinned
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-      if ((e.target as HTMLElement).closest("input,textarea,select,[contenteditable]")) return;
-      const el = sectionRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      if (!(r.top <= 1 && r.bottom >= window.innerHeight - 1)) return;
+      if ((e.target as HTMLElement).closest("input,textarea,select,[contenteditable],.lil-gui")) return;
+      const gov = govRef.current;
+      if (!gov || !gov.pinned()) return;
       const fwd = e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey);
       const back = e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && e.shiftKey);
-      const cur = Math.min(N - 1, Math.max(0, Math.floor(targetP.current + 0.05)));
-      if (fwd && cur < N - 1) {
+      if (!fwd && !back) return;
+      // the step whose HOLD zone is nearest to where we are now
+      let cur = 0;
+      for (let i = 0; i < STEPS; i++) if (Math.abs(holdCentre(i) - gov.raw) < Math.abs(holdCentre(cur) - gov.raw)) cur = i;
+      if (fwd && cur < STEPS - 1) {
         e.preventDefault();
-        goTo(cur + 1);
+        gov.goToStep(cur + 1);
       } else if (back && cur > 0) {
         e.preventDefault();
-        goTo(cur - 1);
+        gov.goToStep(cur - 1);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
+
+  // lil-gui on /aether-test
+  useEffect(() => {
+    if (!debug) return;
+    let gui: { destroy: () => void } | null = null;
+    import("./gui").then(({ createGui }) => {
+      gui = createGui({
+        onSpeed: () => {
+          if (sectionRef.current) sectionRef.current.style.height = `${STEPS * CONFIG.speed.stepLength + 100}vh`;
+          govRef.current?.rebuild();
+        },
+        onRebuild: () => window.dispatchEvent(new Event("resize")),
+      });
+    });
+    return () => gui?.destroy();
+  }, [debug]);
+
+  const live = mode === "live" || mode === "reduced";
 
   return (
     <section
@@ -292,91 +293,82 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       id="aether"
       aria-labelledby="aether-title"
       className="aether relative bg-black"
-      style={{ height: `${AE.sectionVh}vh` }}
+      style={{ height: `${STEPS * CONFIG.speed.stepLength + 100}vh` }}
     >
       <div ref={stageRef} className="aether-stage sticky top-0 h-[100svh] overflow-hidden bg-black">
-        {(mode === "webgl" || mode === "reduced") && <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full" />}
+        <div ref={backRef} className="absolute inset-0">
+        {live && (
+          <canvas
+            ref={canvasRef}
+            aria-hidden
+            className="absolute inset-0 h-full w-full transition-opacity duration-[1600ms] ease-out"
+            style={{ opacity: ready ? 1 : 0 }}
+          />
+        )}
         {mode === "static" && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={asset("/fallback/blackhole.webp")}
+            src={asset("/aether/still-4k.webp")}
             alt=""
             aria-hidden
-            className="absolute inset-0 h-full w-full object-cover object-[64%_50%]"
-            style={{ transition: "opacity 1.6s cubic-bezier(0.22,1,0.36,1)", opacity: step === N - 1 ? 0 : 1 }}
+            className="absolute inset-0 h-full w-full object-cover object-[62%_50%]"
           />
         )}
-
-        {mode !== "webgl" && (
-          <div
-            ref={scrimRef}
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.55)_32%,transparent_55%)] opacity-0 md:bg-[linear-gradient(90deg,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.7)_28%,rgba(0,0,0,0.25)_46%,transparent_60%)]"
-          />
-        )}
-
-        {/* Real text for screen readers and search engines, in reading order */}
-        <div className="sr-only">
-          <h2 id="aether-title">ΛETHER OS</h2>
-          <p>Project 02. A scroll-driven fall into a black hole, where each layer of the system falls in turn.</p>
-          <ol>
-            {CAPTIONS.map((s, i) => (
-              <li key={s.key}>
-                {s.label}, {LAYER_LABEL[i]}: {s.text}
-              </li>
-            ))}
-          </ol>
         </div>
+        {mode === "static" && (
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.85)_0%,transparent_55%)] md:bg-[linear-gradient(90deg,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.6)_30%,transparent_60%)]" />
+        )}
 
-        {/* Visual captions (the canvas takes over when they break into particles) */}
-        <div aria-hidden className="ae-caps-wrap pointer-events-none absolute inset-0">
+        {/* preloader: a thin lavender line */}
+        {live && !ready && (
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-[#8e8fb8]/10">
+            <div className="h-full bg-[#979aea] transition-[width] duration-300 ease-out" style={{ width: `${(progress * 100).toFixed(1)}%` }} />
+          </div>
+        )}
+
+        {/* The captions as real text: read by screen readers and search engines; their layout positions the canvas glyphs */}
+        <p className="sr-only">Project 02. A slow fall into a black hole, where each layer of the system falls in turn.</p>
+        <ol className="ae-caps-wrap pointer-events-none absolute inset-0">
           {CAPTIONS.map((s, i) => (
-            <div
+            <li
               key={s.key}
               ref={(el) => {
                 capRefs.current[i] = el;
               }}
-              className="ae-cap absolute inset-x-6 bottom-[9svh] max-w-[30rem] md:inset-x-auto md:bottom-auto md:left-[max(2rem,calc((100vw-80rem)/2+2rem))] md:top-1/2 md:-translate-y-1/2"
-              style={{ opacity: 0, visibility: "hidden" }}
+              className="ae-cap ae-ghost absolute inset-x-6 bottom-[10svh] max-w-[30rem] md:inset-x-auto md:bottom-auto md:left-[max(2rem,calc((100vw-80rem)/2+2rem))] md:top-1/2 md:-translate-y-1/2"
+              style={{ opacity: 0 }}
             >
-              <p className="ae-caps whitespace-nowrap">
-                <Words text={`${String(i + 1).padStart(2, "0")} · ${LAYER_LABEL[i]}`} />
+              <p className="font-[500] text-[0.6875rem] uppercase tracking-[0.28em] text-[#8e8fb8]" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
+                <span className="sr-only">Step {i + 1}, </span>
+                <Words text={`${String(i + 1).padStart(2, "0")} · ${LAYER[i]}`} />
               </p>
-              <p className="mt-5 text-[clamp(1.25rem,2.3vw,1.95rem)] font-light leading-[1.32] tracking-[-0.01em] text-[#eff2ff]">
+              <p
+                className="mt-5 text-[clamp(1.25rem,2.3vw,1.95rem)] font-[300] leading-[1.32] tracking-[-0.01em] text-[#eff2ff]"
+                style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}
+              >
                 <Words text={s.text} />
               </p>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
 
         {/* Finale */}
-        <div className="absolute inset-0 grid place-items-center px-6 text-center">
+        <div className="ae-finale absolute inset-0 grid place-items-center px-6 text-center">
           <div>
-            <p
+            <h2
+              id="aether-title"
               ref={wordmarkRef}
-              aria-hidden
-              className="relative text-[clamp(3.2rem,11vw,9rem)] font-light leading-none tracking-[0.06em] text-[#eff2ff]"
-              style={{ opacity: 0, visibility: "hidden" }}
+              aria-label="Aether OS"
+              className="ae-ghost text-[clamp(3.2rem,11vw,9rem)] font-[300] leading-none tracking-[0.06em] text-[#eff2ff]"
+              style={{ opacity: 0, fontFamily: '"Inter Variable", Inter, sans-serif' }}
             >
               <span data-w="">ΛETHER</span> <span data-w="" className="text-[0.42em] tracking-[0.2em] text-[#8e8fb8]">OS</span>
-              <span
-                ref={glintRef}
-                aria-hidden
-                className="js-only pointer-events-none absolute inset-0 bg-clip-text text-transparent"
-                style={{
-                  backgroundImage: "linear-gradient(105deg, transparent 42%, rgba(231,243,251,0.95) 50%, transparent 58%)",
-                  backgroundSize: "250% 100%",
-                  backgroundPosition: "130% 0",
-                  WebkitBackgroundClip: "text",
-                  opacity: 0,
-                }}
-              >
-                ΛETHER <span className="text-[0.42em] tracking-[0.2em]">OS</span>
-              </span>
-            </p>
-            <div ref={subRef} className="ae-cap" style={{ opacity: 0, visibility: "hidden" }}>
-              <p className="mx-auto mt-7 max-w-md text-[1.02rem] font-light text-[#eff2ff]/80">{FINAL.text}</p>
-              <div className="mt-9 flex flex-wrap justify-center gap-3">
+            </h2>
+            <div ref={subRef} style={{ opacity: 0, visibility: "hidden" }}>
+              <p className="mx-auto mt-7 max-w-md text-[1.02rem] font-light text-[#eff2ff]/80" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
+                {FINAL.text}
+              </p>
+              <div className="mt-9 flex flex-wrap justify-center gap-3" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
                 <AeLink href={LINKS.aetherRepo} strong>
                   GitHub <span aria-hidden>↗</span>
                 </AeLink>
@@ -388,28 +380,22 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
           </div>
         </div>
 
-        {/* Step indicator */}
+        {/* Step indicator 01–07 */}
         <nav aria-label="ΛETHER steps" className="js-only absolute right-4 top-1/2 -translate-y-1/2 md:right-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
           <ol className="flex flex-col gap-1">
             {AETHER_STEPS.map((s, i) => (
               <li key={s.key}>
                 <button
                   type="button"
-                  onClick={() => goTo(i)}
+                  onClick={() => govRef.current?.goToStep(i)}
                   aria-current={step === i ? "step" : undefined}
                   aria-label={`Step ${i + 1}: ${s.label}`}
                   className="group relative flex items-center justify-end gap-3 py-1.5 pl-2"
                 >
-                  <span
-                    className={`ae-caps pointer-events-none absolute right-full mr-1 hidden whitespace-nowrap transition-opacity duration-700 md:inline ${
-                      step === i ? "opacity-100" : "opacity-0 group-hover:opacity-60"
-                    }`}
-                  >
+                  <span className={`ae-caps pointer-events-none absolute right-full mr-1 hidden whitespace-nowrap transition-opacity duration-700 md:inline ${step === i ? "opacity-100" : "opacity-0 group-hover:opacity-60"}`}>
                     {s.label}
                   </span>
-                  <span className={`ae-caps tabular-nums transition-colors duration-700 ${step === i ? "!text-[#eff2ff]" : "opacity-50"}`}>
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
+                  <span className={`ae-caps tabular-nums transition-colors duration-700 ${step === i ? "!text-[#eff2ff]" : "opacity-50"}`}>{String(i + 1).padStart(2, "0")}</span>
                   <span className={`block h-px transition-all duration-700 ${step === i ? "w-6 bg-[#eff2ff]" : "w-3 bg-[#8e8fb8]/40"}`} />
                 </button>
               </li>
@@ -417,9 +403,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
           </ol>
         </nav>
 
-        {debug && (
-          <pre ref={debugRef} className="absolute left-3 top-3 z-10 rounded bg-black/60 px-2 py-1 font-mono text-[11px] text-[#8e8fb8]" />
-        )}
+        {debug && <pre ref={statsRef} className="absolute bottom-3 left-3 z-10 rounded bg-black/70 px-2 py-1 font-mono text-[11px] text-[#8e8fb8]" />}
       </div>
     </section>
   );
