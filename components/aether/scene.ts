@@ -1,6 +1,6 @@
 // Ties the timeline to the engine: MSDF captions (display space) and their particles (HDR).
 import { CONFIG, TEXT_WHITE } from "./config";
-import { cameraAt, holdCentre, project, zones, type Cam, type Timeline } from "./timeline";
+import { cameraAt, holdCentre, project, smooth, zones, type Cam, type Timeline } from "./timeline";
 import { buildTextMeshes, layoutFromDOM, loadAtlas, sampleParticles, type Fonts } from "./text";
 import { createParticles, type Particles } from "./particles";
 import { invertToneMap } from "./tonemap";
@@ -81,11 +81,12 @@ export function createScene(engine: Engine, fonts: Fonts) {
   let viewport: [number, number] = [1, 1];
   let dprNow = 1;
   const taus: number[] = [];
+  let handoff = 1; // finale: particles → wordmark
   // particle parameters are written right before each accumulation sample (exact jitter)
   engine.beforeSample = (jitter) => {
     if (!frameCam) return;
     slots.forEach((s, i) => {
-      if (s.particles && s.particles.meshes[0].visible) s.particles.update({ viewport, dpr: dprNow, tau: taus[i] ?? 0, jitter, swapCam: s.swapCam, cam: frameCam! });
+      if (s.particles && s.particles.meshes[0].visible) s.particles.update({ viewport, dpr: dprNow, tau: taus[i] ?? 0, jitter, swapCam: s.swapCam, cam: frameCam!, handoff: i === 6 ? handoff : 1 });
     });
   };
 
@@ -110,16 +111,21 @@ export function createScene(engine: Engine, fonts: Fonts) {
           s.particles.meshes.forEach((m) => (m.visible = on));
         }
       } else {
-        t.light.value = tl.wordmarkFocus;
-        t.blur.value = (1 - tl.wordmarkFocus) * 12;
+        // the particles land at full brightness and hand over to the wordmark on the same pixels;
+        // the focus pull then only sharpens it (no dip to a dim, grey word in between)
+        const F = CONFIG.finale;
+        const land = smooth(F.assemble[1] - 0.06, F.assemble[1], tl.P - 6);
+        handoff = 1 - land;
+        t.light.value = land;
+        t.blur.value = (1 - tl.wordmarkFocus) * 5;
         t.tau.value = 0;
         t.glint.value = tl.glint > 0 && tl.glint < 1 ? -0.25 + tl.glint * 1.5 : -1;
-        t.meshes.forEach((m) => (m.visible = tl.wordmarkFocus > 0.001));
+        t.meshes.forEach((m) => (m.visible = land > 0.001));
         if (s.particles) {
           // τ: 1 = still inside the hole, 0 = assembled into the letters
           const tau = 1 - tl.wordmarkAssemble;
           taus[i] = tau;
-          const on = tau > 0.0005 && tau < 0.9995;
+          const on = tau < 0.9995 && handoff > 0.001;
           s.particles.meshes.forEach((m) => (m.visible = on));
         }
       }

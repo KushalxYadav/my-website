@@ -50,6 +50,7 @@ export const CONFIG = {
     spin: -1, // -1: the left side approaches the camera
     rotation: 0.22, // global time scale of the Keplerian rotation
     flowPeriod: 160, // seconds per flow-map phase (lets turbulence shear into spirals without winding up forever)
+    colorShift: 3.7, // where brightness lands on the palette: lower = deeper violet, higher = more ice white
     dopplerPower: 3.6, // intensity ∝ δ^p (3 = continuum, 4 = bolometric)
     brightness: 1.0,
     emissivity: 55, // Novikov–Thorne-style profile scale
@@ -73,6 +74,7 @@ export const CONFIG = {
   stars: {
     gain: 0.55,
     refMag: 2.0, // magnitude that maps to flux 1
+    contrast: 0.55, // < 1 compresses the magnitude range like a long exposure: faint stars become dim points, not nothing
     sizeArcsec: 6, // intrinsic angular size of a star (anti-aliasing floor is the pixel footprint)
     twinkle: 0.035, // ±3.5 % brightness shimmer
     milkyWay: 0.012, // very faint, desaturated
@@ -87,10 +89,10 @@ export const CONFIG = {
     accumSamples: 32, // progressive refinement target when idle
     movingJitter: false, // jitter while scrolling (off = stable, refines when idle)
     toneMapping: "agx" as "agx" | "aces",
-    exposure: 1.0,
-    bloomStrength: 0.22,
+    exposure: 1.12,
+    bloomStrength: 0.3,
     bloomRadius: 0.12,
-    bloomThreshold: 3.2, // HDR luminance: only the hottest Doppler side and the photon ring
+    bloomThreshold: 2.6, // HDR luminance: only the hottest Doppler side and the photon ring
     dither: 1.0, // blue-noise dither amplitude (in output LSBs)
     navyLift: 0.6,
     lutRows: 2048,

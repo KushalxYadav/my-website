@@ -28,6 +28,7 @@ export function createGui(hooks: { onSpeed: () => void; onRebuild: () => void })
   d.add(CONFIG.disk, "thickness", 0, 0.15, 0.005);
   d.add(CONFIG.disk, "rotation", 0, 1.5, 0.01);
   d.add(CONFIG.disk, "dopplerPower", 2, 5, 0.1);
+  d.add(CONFIG.disk, "colorShift", 2, 6, 0.05);
   d.add(CONFIG.disk, "brightness", 0, 4, 0.05);
   d.add(CONFIG.disk, "emissivity", 5, 150, 1);
   d.add(CONFIG.disk, "octaves", 1, 8, 1);
@@ -49,6 +50,7 @@ export function createGui(hooks: { onSpeed: () => void; onRebuild: () => void })
   const st = gui.addFolder("stars").close();
   st.add(CONFIG.stars, "gain", 0, 4, 0.01);
   st.add(CONFIG.stars, "refMag", -2, 6, 0.1);
+  st.add(CONFIG.stars, "contrast", 0.3, 1, 0.01);
   st.add(CONFIG.stars, "sizeArcsec", 0, 60, 1);
   st.add(CONFIG.stars, "twinkle", 0, 0.2, 0.005);
   st.add(CONFIG.stars, "milkyWay", 0, 0.1, 0.001);

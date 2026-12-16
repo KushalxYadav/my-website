@@ -231,13 +231,15 @@ export function sampleParticles(
         for (let xx = x; xx < Math.min(cw, x + step); xx++) {
           const o = (yy * cw + xx) * 4;
           a += img[o + 3];
-          if (img[o + 3] > 8) gsum = img[o]; // un-premultiplied: red is the exact glyph id
+          // only an opaque pixel's red is the exact glyph id: anti-aliased edges round to a neighbour's id
+          if (img[o + 3] >= 250) gsum = img[o];
           n++;
         }
       const c = a / (n * 255);
       if (c < 0.04) continue;
-      const gi = Math.max(0, Math.min(glyphs.length - 1, (gsum || 1) - 1));
-      rest.push(minX + (x + step / 2) / dpr, minY + (y + step / 2) / dpr);
+      const px = minX + (x + step / 2) / dpr, py = minY + (y + step / 2) / dpr;
+      const gi = gsum ? Math.max(0, Math.min(glyphs.length - 1, gsum - 1)) : nearestGlyph(glyphs, px, py);
+      rest.push(px, py);
       cov.push(c);
       col.push(...opts.restColor(glyphs[gi].color));
       sd.push(rand(), rand(), rand());
@@ -256,3 +258,18 @@ export function sampleParticles(
   };
 }
 export type ParticleData = NonNullable<ReturnType<typeof sampleParticles>>;
+
+/** The glyph whose box is nearest to a point (edge pixels: their colour-coded id is not exact). */
+function nearestGlyph(glyphs: Glyph[], x: number, y: number) {
+  let best = 0, bd = Infinity;
+  glyphs.forEach((g, i) => {
+    const dx = Math.max(g.x - x, 0, x - (g.x + g.w));
+    const dy = Math.max(g.y - y, 0, y - (g.y + g.h));
+    const d = dx * dx + dy * dy + 1e-3 * ((g.cx - x) ** 2 + (g.cy - y) ** 2);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  return best;
+}

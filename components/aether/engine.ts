@@ -15,6 +15,7 @@ export type Backend = "webgpu" | "webgl2";
 export type FrameState = {
   cam: Cam;
   scrim?: number;
+  scrimRect?: [number, number, number, number];
   stars: number;
   disk: number;
   lens: number;
@@ -244,6 +245,7 @@ export async function createEngine(
     U.hCore.value = f.core;
     U.fade.value = f.fade;
     U.scrim.value = f.scrim ?? 0;
+    if (f.scrimRect) U.scrimRect.value.set(...f.scrimRect);
     U.mobile.value = W < 768 ? 1 : 0;
     if (Math.abs(c.dist - lastRCam) > 1e-6) {
       cameraMeta(tables, c.dist, metaData);
@@ -262,6 +264,7 @@ export async function createEngine(
     U.rotation.value = d.rotation;
     U.flowPeriod.value = d.flowPeriod;
     U.doppler.value = d.dopplerPower;
+    U.colorShift.value = d.colorShift;
     U.diskBright.value = d.brightness;
     U.emissivity.value = d.emissivity;
     U.octaves.value = d.octaves;
@@ -278,6 +281,7 @@ export async function createEngine(
     const s = CONFIG.stars;
     U.starGain.value = s.gain;
     U.refMag.value = s.refMag;
+    U.starContrast.value = s.contrast;
     U.starSize.value = (s.sizeArcsec / 3600) * (Math.PI / 180);
     U.twinkle.value = s.twinkle;
     U.milkyWay.value = s.milkyWay;

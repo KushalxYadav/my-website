@@ -43,7 +43,7 @@ export function createParticles(data: ParticleData, opts: { emerge: boolean }) {
 
   const V2 = () => new THREE.Vector2(), V3 = () => new THREE.Vector3(), N = () => ({ v: 0 });
   const held: Held = {
-    viewport: V2(), dpr: N(), spacing: N(), tau: N(), turns: V2(), streak: N(), radius: N(), brightness: N(), jitter: V2(),
+    viewport: V2(), dpr: N(), spacing: N(), tau: N(), turns: V2(), streak: N(), radius: N(), brightness: N(), handoff: N(), jitter: V2(),
     sCamPos: V3(), sCamRight: V3(), sCamUp: V3(), sCamFwd: V3(), sLens: V2(), sShift: V2(),
     camPos: V3(), camRight: V3(), camUp: V3(), camFwd: V3(), lens: V2(), shift: V2(), disk: V2(),
   };
@@ -70,6 +70,7 @@ export function createParticles(data: ParticleData, opts: { emerge: boolean }) {
     const streak = U(() => held.streak.v, 1);
     const radius = U(() => held.radius.v, 1);
     const brightness = U(() => held.brightness.v, 1);
+    const handoff = U(() => held.handoff.v, 1); // 1 → 0 while the finished wordmark takes over the same pixels
     const jitter = U(() => held.jitter, new THREE.Vector2());
     const sCamPos = U(() => held.sCamPos, new THREE.Vector3());
     const sCamRight = U(() => held.sCamRight, new THREE.Vector3());
@@ -161,10 +162,13 @@ export function createParticles(data: ParticleData, opts: { emerge: boolean }) {
       const dT = rest.sub(C);
       const rho = length(dT);
       const th = atan(dT.y, dT.x);
-      const turns = mix(turnsMin, turnsMax, seed.y).mul(0.5);
-      const k = pow(t, 1.35);
-      const a = th.add(spin.mul(turns).mul(6.2832).mul(k));
-      const wob = vec2(sin(seed.x.mul(40).add(t.mul(9))), cos(seed.z.mul(37).add(t.mul(7)))).mul(4).mul(sin(t.mul(3.1416)));
+      // inner dust turns faster than outer (a sheared spiral, never a rigidly rotating word); the angle settles
+      // before the radius does, so every letter arrives upright and the last stretch is a calm radial glide
+      const shear = float(1.35).sub(clamp(rho.div(viewport.x.mul(0.35)), 0, 1).mul(0.7));
+      const turns = mix(turnsMin, turnsMax, seed.y).mul(0.5).mul(shear).mul(seed.x.mul(0.5).add(0.75));
+      const a = th.add(spin.mul(turns).mul(6.2832).mul(pow(t, 1.9)));
+      const k = pow(t, 0.85);
+      const wob = vec2(sin(seed.x.mul(40).add(t.mul(9))), cos(seed.z.mul(37).add(t.mul(7)))).mul(3).mul(sin(t.mul(3.1416)));
       return C.add(vec2(cos(a), sin(a)).mul(rho.mul(float(1).sub(k)))).add(wob);
     };
 
@@ -219,21 +223,22 @@ export function createParticles(data: ParticleData, opts: { emerge: boolean }) {
     const beta = min(sqrt(float(0.5).div(max(r.sub(1), 0.05))), 0.62);
     const gamma = float(1).div(sqrt(float(1).sub(beta.mul(beta))));
     const g = opts.emerge
-      ? float(0.9).add(float(0.5).mul(float(1).sub(t)))
+      ? float(0.75).add(float(0.45).mul(float(1).sub(t)))
       : float(1).div(gamma.mul(float(1).sub(beta.mul(dot(tangent, toCam))))).mul(sqrt(max(float(1).sub(float(1).div(max(r, 1.01))), 0)));
     const diskness = smoothstep(0.22, 0.7, t);
     const B = pow(g, 3).mul(1.6).add(0.25);
-    const dcol = palette(log2(B.add(1e-3)).add(4.2).div(7.2)).mul(B);
+    const dcol = palette(log2(B.add(1e-3)).add(CONFIG.disk.colorShift).div(7.2)).mul(B);
     // in flight the dust cools from ice to lavender before it meets the disk, so a dim streak never reads as grey
     const flight = mix(lin("#E7F3FB").mul(0.9), lin("#979AEA").mul(1.15), smoothstep(0.05, 0.2, t));
     const col = mix(mix(restCol, flight, smoothstep(0, 0.08, t)), dcol, diskness).mul(brightness);
     const horizon = opts.emerge ? float(1).sub(smoothstep(0.85, 1, t)) : smoothstep(1.0, 1.55, r);
-    const appear = smoothstep(0, 0.02, t); // hidden while the glyph itself is still drawn
+    // captions: hidden while the glyph itself is still drawn; finale: assembled dust stays until the handoff
+    const appear = opts.emerge ? float(1) : smoothstep(0, 0.02, t);
     // energy conservation: each particle carries exactly the light of the text area it came from,
     // however large its disc or streak is drawn (effective quad area ≈ 0.42 · (len+2)(size+2))
     const sp = spacing.mul(dpr);
     const energy = sp.mul(sp).div(len.add(2).mul(size.add(2)).mul(0.42));
-    const alpha = cov.mul(weight).mul(horizon).mul(appear).mul(energy);
+    const alpha = cov.mul(weight).mul(horizon).mul(appear).mul(energy).mul(handoff);
     const vCol = varying(col);
     const vAlpha = varying(alpha);
     // anti-aliased disc / capsule with a smooth gaussian falloff (never a square pixel)
@@ -255,7 +260,7 @@ export function createParticles(data: ParticleData, opts: { emerge: boolean }) {
     meshes,
     count: data.count,
     /** Write this frame's parameters. */
-    update(p: { viewport: [number, number]; dpr: number; tau: number; jitter: [number, number]; swapCam: Cam; cam: Cam }) {
+    update(p: { viewport: [number, number]; dpr: number; tau: number; jitter: [number, number]; swapCam: Cam; cam: Cam; handoff?: number }) {
       const C = CONFIG.particles;
       held.viewport.set(p.viewport[0], p.viewport[1]);
       held.dpr.v = p.dpr;
@@ -265,6 +270,7 @@ export function createParticles(data: ParticleData, opts: { emerge: boolean }) {
       held.streak.v = C.streak;
       held.radius.v = C.radius;
       held.brightness.v = C.brightness;
+      held.handoff.v = p.handoff ?? 1;
       held.jitter.set(p.jitter[0], p.jitter[1]);
       const s = p.swapCam, c = p.cam;
       held.sCamPos.set(...s.pos);

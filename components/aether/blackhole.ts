@@ -43,6 +43,7 @@ export function makeBlackHoleUniforms() {
     rotation: uniform(CONFIG.disk.rotation),
     flowPeriod: uniform(CONFIG.disk.flowPeriod),
     doppler: uniform(CONFIG.disk.dopplerPower),
+    colorShift: uniform(CONFIG.disk.colorShift),
     diskBright: uniform(CONFIG.disk.brightness),
     emissivity: uniform(CONFIG.disk.emissivity),
     octaves: uniform(CONFIG.disk.octaves, "int"),
@@ -69,6 +70,7 @@ export function makeBlackHoleUniforms() {
     // sky
     starGain: uniform(CONFIG.stars.gain),
     refMag: uniform(CONFIG.stars.refMag),
+    starContrast: uniform(CONFIG.stars.contrast),
     starSize: uniform((CONFIG.stars.sizeArcsec / 3600) * (Math.PI / 180)),
     twinkle: uniform(CONFIG.stars.twinkle),
     milkyWay: uniform(CONFIG.stars.milkyWay),
@@ -76,6 +78,7 @@ export function makeBlackHoleUniforms() {
     navy: uniform(CONFIG.render.navyLift),
     volSamples: uniform(CONFIG.disk.volumeSamples, "int"),
     scrim: uniform(0), // darkens the hole (never the particles) behind the active caption
+    scrimRect: uniform(new THREE.Vector4(0, 0, 0, 0)), // the caption's box in screen uv (x0, y0, x1, y1; y down)
     mobile: uniform(0),
   };
 }
@@ -311,7 +314,7 @@ export function createBlackHoleNode(U: BHUniforms, T: BHTextures) {
             const emis = U.emissivity.mul(x.mul(x).mul(x)).mul(max(float(1).sub(sqrt(x)), 0)).mul(pow(tex, 1.3).mul(1.9).add(0.05)).mul(window).mul(vert);
             const B = emis.mul(beam).mul(U.diskBright).mul(U.hDisk).mul(boost);
             // colour by final brightness: deep violet → violet → lavender → ice → ice white
-            const pal = palette(log2(B.add(1e-4)).add(4.2).div(7.2));
+            const pal = palette(log2(B.add(1e-4)).add(U.colorShift).div(7.2));
             col.addAssign(float(1).sub(alpha).mul(pal).mul(B).mul(a));
             alpha.addAssign(float(1).sub(alpha).mul(a));
           }
@@ -375,7 +378,7 @@ export function createBlackHoleNode(U: BHUniforms, T: BHTextures) {
         const dd = dot(cr, cr);
         If(dd.lessThan(sig2.mul(18)).and(dot(cel, sd.xyz).greaterThan(0)), () => {
           const sc = textureLoad(T.starColors, ivec2(e.mod(STAR_TEX_W), e.div(STAR_TEX_W)));
-          const flux = pow(10, sd.w.sub(U.refMag).mul(-0.4)).mul(U.starGain);
+          const flux = pow(10, sd.w.sub(U.refMag).mul(U.starContrast).mul(-0.4)).mul(U.starGain);
           const tw = float(1).add(U.twinkle.mul(sin(U.time.mul(sc.w.mul(2).add(1.1)).add(sc.w.mul(40)))));
           stars.addAssign(sc.xyz.mul(flux).mul(tw).mul(norm).mul(exp(dd.div(sig2.mul(2)).negate())));
         });
@@ -388,15 +391,23 @@ export function createBlackHoleNode(U: BHUniforms, T: BHTextures) {
       const mwUV = vec2(lon.div(Math.PI * 2).add(0.5), float(0.5).add(lat.div(Math.PI)));
       const lod = max(log2(fpStar.mul(2048 / (Math.PI * 2))), 0);
       const mw = texture(T.milkyWay, mwUV).level(lod).r;
-      bg.addAssign(vec3(0.82, 0.86, 1.0).mul(mw.mul(mw)).mul(U.milkyWay).mul(U.hStars));
+      bg.addAssign(vec3(0.66, 0.72, 1.0).mul(mw.mul(mw)).mul(U.milkyWay).mul(U.hStars));
       // navy lift, only near the light
       bg.addAssign(lin(NAVY).mul(exp(b.sub(BC).div(6).negate())).mul(U.navy));
     });
 
     const outCol = col.add(float(1).sub(alpha).mul(bg)).toVar();
     // caption scrim: darkens the hole behind the active caption (desktop: left, mobile: bottom)
-    const m = select(U.mobile.greaterThan(0.5), float(1).sub(smoothstep(0.3, 0.55, float(1).sub(screenUV.y))), float(1).sub(smoothstep(0.34, 0.62, screenUV.x)));
-    return vec4(outCol.mul(U.fade).mul(float(1).sub(U.scrim.mul(0.97).mul(m))), 1);
+    // a soft box around the caption's real layout box: brightness is capped there rather than scaled,
+    // because the disk is far too bright in HDR for any fixed percentage to make text readable
+    const sp = screenUV.mul(U.res);
+    const sq = max(max(U.scrimRect.xy.mul(U.res).sub(sp), sp.sub(U.scrimRect.zw.mul(U.res))), vec2(0, 0));
+    const m = float(1).sub(smoothstep(0, U.res.y.mul(0.24), length(sq)));
+    const k = U.scrim.mul(m).mul(m);
+    const lum = dot(outCol, vec3(0.2126, 0.7152, 0.0722));
+    // scale, then a soft cap: keeps the streak structure (monotonic) but never brighter than ~0.02
+    const capped = outCol.mul(float(0.03).div(float(1).add(lum.mul(1.5))));
+    return vec4(mix(outCol, capped, k).mul(U.fade), 1);
   })();
 
   // b of a table row (log spacing), used for the footprint derivative

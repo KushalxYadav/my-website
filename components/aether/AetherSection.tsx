@@ -151,8 +151,20 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
         }
         return;
       }
+      // the scrim follows the active caption's real layout box (plus a margin), so only the text's background darkens
+      const lights = tl.captionLight.map((l, i) => Math.max(0, l * (1 - tl.captionDissolve[i] * 1.6)));
+      let ai = 0;
+      for (let i = 1; i < lights.length; i++) if (lights[i] > lights[ai]) ai = i;
+      const cap = capRefs.current[ai];
+      let scrimRect: [number, number, number, number] = [0, 0, 0, 0];
+      if (cap) {
+        const sr = stageRef.current.getBoundingClientRect();
+        const r = cap.getBoundingClientRect();
+        const pad = 28;
+        scrimRect = [(r.left - sr.left - pad) / w, (r.top - sr.top - pad) / h, (r.right - sr.left + pad) / w, (r.bottom - sr.top + pad) / h];
+      }
       engine.setFrame(
-        { cam: cameraAt(P, w / h, w < 768), stars: tl.stars, disk: tl.disk, lens: tl.lens, lensPos: tl.lensPos, ring: tl.ring, horizon: tl.horizon, core: tl.core, fade: tl.fade, scrim: Math.max(...tl.captionLight.map((l, i) => l * (1 - tl.captionDissolve[i] * 1.6))) },
+        { cam: cameraAt(P, w / h, w < 768), stars: tl.stars, disk: tl.disk, lens: tl.lens, lensPos: tl.lensPos, ring: tl.ring, horizon: tl.horizon, core: tl.core, fade: tl.fade, scrim: lights[ai], scrimRect },
         changed,
       );
       scene.update(tl, cameraAt(P, w / h, w < 768), [w, h]);
