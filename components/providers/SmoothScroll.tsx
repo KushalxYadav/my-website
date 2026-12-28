@@ -5,6 +5,7 @@ import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionConfig } from "framer-motion";
+import { Star } from "@/components/sections/Marks";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -36,6 +37,7 @@ export function useReducedMotion() {
 
 export default function SmoothScroll({ children }: { children: React.ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
+  const curtain = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -88,8 +90,9 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       });
       if (opts?.immediate) programmaticScroll.active = false;
     } else {
-      const y = el ? el.getBoundingClientRect().top + window.scrollY + offset : (target as number);
-      window.scrollTo({ top: y, behavior: opts?.immediate ? "auto" : "smooth" });
+      // Preserve scroll-margin and the fixed header offset without Lenis.
+      if (el) el.scrollIntoView({ behavior: "instant" });
+      else window.scrollTo({ top: (target as number) + offset, behavior: "instant" });
       opts?.onComplete?.();
     }
     if (el && opts?.focus !== false) {
@@ -99,8 +102,10 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     }
   }, []);
 
-  // Intercept in-page anchor clicks so they use Lenis
+  // Scroll through nearby artwork. Skip intervening chapters on long jumps.
   useEffect(() => {
+    const layer = curtain.current!;
+    let fade: gsap.core.Timeline | undefined;
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as HTMLElement).closest?.("a[href^='#']") as HTMLAnchorElement | null;
@@ -110,16 +115,39 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       const el = document.querySelector<HTMLElement>(hash);
       if (!el) return;
       e.preventDefault();
-      scrollTo(el);
-      history.replaceState(null, "", hash);
+      fade?.kill();
+      const jump = Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 1.6;
+      const navigate = () => {
+        scrollTo(el, {
+          immediate: reducedMotion || jump,
+          duration: 1.1,
+          easing: t => 0.5 - 0.5 * Math.cos(Math.PI * t),
+        });
+        history.replaceState(null, "", hash);
+      };
+      if (jump && !reducedMotion) {
+        layer.classList.toggle("to-paper", el.matches(".paper, #contact"));
+        fade = gsap.timeline()
+          .fromTo(layer, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.24, ease: "sine.inOut" })
+          .call(navigate)
+          .to(layer, { autoAlpha: 0, duration: 0.38, ease: "sine.inOut" }, "+=0.06");
+      } else {
+        gsap.set(layer, { autoAlpha: 0 });
+        navigate();
+      }
     };
     document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  }, [scrollTo]);
+    return () => {
+      document.removeEventListener("click", onClick);
+      fade?.kill();
+      gsap.set(layer, { autoAlpha: 0 });
+    };
+  }, [scrollTo, reducedMotion]);
 
   return (
     <ScrollCtx.Provider value={{ scrollTo, reducedMotion, getLenis: () => lenisRef.current }}>
       <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <div className="chapter-fade" aria-hidden="true" ref={curtain}><Star /></div>
     </ScrollCtx.Provider>
   );
 }

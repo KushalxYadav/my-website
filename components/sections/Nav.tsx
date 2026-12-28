@@ -11,15 +11,16 @@ export default function Nav() {
 
   useEffect(() => {
     const header = ref.current!;
-    const ncm = document.getElementById("ncm")!;
-    const about = document.getElementById("about")!;
+    const dusk = document.querySelector(".ridge.dusk")!;
+    const dawn = document.querySelector(".ridge.dawn")!;
     const aether = document.getElementById("aether")!;
     const update = () => {
       const middle = header.offsetHeight / 2;
-      const start = ncm.getBoundingClientRect().top;
-      const end = about.getBoundingClientRect().top;
-      header.classList.toggle("on-ink", start < middle && end > middle);
-      header.classList.toggle("in-space", aether.getBoundingClientRect().top < middle && end > middle);
+      const entry = dusk.getBoundingClientRect();
+      const exit = dawn.getBoundingClientRect();
+      const dark = entry.top + entry.height * 0.66 < middle && exit.top + exit.height * 0.55 > middle;
+      header.classList.toggle("on-ink", dark);
+      header.classList.toggle("in-space", aether.getBoundingClientRect().top < middle && dark);
       header.classList.toggle("pinned", window.scrollY > 10);
     };
     const escape = (event: KeyboardEvent) => {
@@ -40,7 +41,7 @@ export default function Nav() {
   }, []);
 
   return (
-    <header ref={ref} className={`masthead ${open ? "expanded" : ""}`}
+    <header ref={ref} className="masthead" data-expanded={open}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
       <nav className="folio-width" aria-label="Primary">
         <a href="#top" className="monogram" aria-label="Kushal Yadav, back to top" onClick={() => setOpen(false)}>KY<span>.</span></a>

@@ -29,8 +29,8 @@ function Stat({ children, label, muted = false, delay = 0 }: { children: React.R
 
 export default function NcmSection() {
   return (
-    <section id="ncm" aria-labelledby="ncm-title" className="relative overflow-x-clip py-28 md:py-36">
-      <div className="mx-auto max-w-7xl px-5 md:px-8">
+    <section id="ncm" aria-labelledby="ncm-title" className="relative overflow-x-clip pt-28 pb-8 md:pt-36">
+      <div className="folio-width">
         <div className="grid items-center gap-14 lg:grid-cols-[1.12fr_1fr]">
           <div className="copy-shade">
             <p className="folio-label text-blue-bright">01 / Machine learning</p>

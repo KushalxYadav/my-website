@@ -42,7 +42,7 @@
 }
 .masthead.pinned { background: rgb(248 247 242 / .95); backdrop-filter: blur(15px) }
 .masthead.on-ink { background: rgb(5 7 10 / .88); color: white; --cobalt: #8cbaff }
-.masthead.in-space:not(:focus-within, .expanded) { opacity: 0; pointer-events: none }
+.masthead.in-space:not(:focus-within, [data-expanded="true"]) { opacity: 0; pointer-events: none }
 .monogram {
   display: inline-block;
   font-size: 36px;
@@ -150,7 +150,7 @@
 @keyframes introduce { from { opacity: 0; transform: translateY(16px) } }
 @keyframes ink-in { from { opacity: 0 } }
 
-.work-index { padding-bottom: clamp(90px, 10vw, 160px) }
+.work-index { padding-bottom: clamp(18px, 2vw, 40px) }
 .section-line {
   display: flex;
   align-items: center;
@@ -187,7 +187,7 @@
   font-size: clamp(17px, 1.31vw, 21px);
   line-height: 1.55;
 }
-.bio { padding-block: clamp(104px, 12vw, 190px) }
+.bio { padding-block: calc(var(--nav-h) + 28px) clamp(104px, 12vw, 190px) }
 .bio .folio-width { display: grid; grid-template-columns: 1fr 1fr; gap: 8% }
 .bio h2 { margin-top: 32px }
 .bio h2 em { display: block }
@@ -227,7 +227,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px }
   .monogram { font-size: 30px }
   .menu-toggle { display: flex; cursor: pointer; align-items: center; gap: 10px; height: 44px; font-weight: 500; font-size: 14px }
   .menu-toggle span { display: block; width: 20px; height: 8px; border-block: 1.5px solid currentColor }
-  .expanded .menu-toggle span { height: 2px; border-bottom: none }
+  [data-expanded="true"] .menu-toggle span { height: 2px; border-bottom: none }
   .site-links {
     display: none;
     position: absolute;
@@ -236,8 +236,8 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px }
     padding: 10px 22px 24px;
     box-shadow: 0 24px 32px #0001;
   }
-  .masthead.expanded nav { background: inherit }
-  .expanded .site-links { display: grid; gap: 0 }
+  .masthead[data-expanded="true"] nav { background: inherit }
+  [data-expanded="true"] .site-links { display: grid; gap: 0 }
   .site-links a { border: none; padding: 12px 0; font-size: 21px; letter-spacing: -.04em }
   .cover { grid-template-columns: minmax(0,1fr); padding-block: 42px; gap: 32px }
   .intro-label .asterisk { width: 19px; height: 19px }
@@ -265,3 +265,70 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px }
   .intro-links .solid-link { padding-inline: 1em; gap: 6px }
   .section-line .folio-label, .scene-number { display: none }
 }
+
+/* Let the print's paper and ink meet the backgrounds without a visible seam. */
+.ridge {
+  position: relative;
+  height: clamp(210px, 28vw, 540px);
+  background: var(--paper);
+  isolation: isolate;
+}
+.ridge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+  filter: contrast(1.04);
+}
+.ridge.dusk img { object-position: 74% 50% }
+.ridge.dawn img { object-position: 40% 50% }
+.ridge::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0;
+  background: linear-gradient(var(--paper), transparent 12% 81%, var(--color-ink));
+}
+.ridge.dawn::after { background: linear-gradient(black, transparent 15% 79%, var(--paper)) }
+
+/* Keep the fixed light strands inside the chapter as it enters and leaves. */
+#ncm { background: linear-gradient(var(--color-ink), transparent 22rem) }
+#ncm-title .serif-i { color: #91a7ff }
+#transition {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  height: clamp(150px, 23svh, 280px);
+  background: linear-gradient(transparent, black 95%);
+}
+#transition::before, #transition::after {
+  content: "";
+  width: min(26vw, 320px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #91a7ff88);
+}
+#transition::after { transform: rotate(180deg) }
+#transition .asterisk { color: #b5c3ff; filter: drop-shadow(0 0 12px #536dfb) }
+#transition + #aether .aether-stage::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 14%;
+  pointer-events: none;
+  background: linear-gradient(black, transparent);
+}
+
+.chapter-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  background: var(--color-ink);
+  pointer-events: none;
+  visibility: hidden;
+}
+.chapter-fade .asterisk { color: #a4b7ff; width: 34px; height: 34px }
+.chapter-fade.to-paper { background: var(--paper) }
+.chapter-fade.to-paper .asterisk { color: var(--cobalt) }

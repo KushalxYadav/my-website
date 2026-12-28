@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { canUseWebGL, clamp01, isLowEnd, isSmallScreen, prefersReducedMotion, smooth } from "@/lib/gpu";
+import { canUseWebGL, isLowEnd, isSmallScreen, prefersReducedMotion } from "@/lib/gpu";
 import type { StrandsHandle } from "./strandsScene";
 import { asset } from "@/lib/content";
 
 /**
  * Fixed full-screen light-strand field behind the page.
  * - Lazy-loads Three.js as the NCM section approaches.
- * - Fades out through the blue→black transition and stays off for ΛETHER and the paper sections.
+ * - The chapter edges blend the strands into the surrounding ink.
  * - Low-end / no WebGL: static image. Reduced motion: a single static frame.
  */
 export default function StrandsBackground() {
@@ -36,24 +36,15 @@ export default function StrandsBackground() {
     let raf = 0;
     const wrap = wrapRef.current!;
 
-    const computeOpacity = () => {
-      const vh = window.innerHeight;
-      const tr = document.getElementById("transition")?.getBoundingClientRect();
-      const ncm = document.getElementById("ncm")?.getBoundingClientRect();
-      if (!ncm || ncm.top >= vh || (tr && tr.bottom < 0)) return 0;
-      const calm = 0.62;
-      if (tr) {
-        const p = clamp01(-tr.top / Math.max(1, tr.height - vh));
-        const back = smooth(vh, 0, tr.top); // brighten again as the logo appears
-        return (calm + (1 - calm) * back) * (1 - smooth(0.35, 0.8, p));
-      }
-      return calm;
-    };
+    const section = document.getElementById("ncm")!;
+    const transition = document.getElementById("transition")!;
 
     const tick = () => {
       raf = requestAnimationFrame(tick);
       // smaller screens put text over the ribbon more often: keep it calmer there
-      const o = computeOpacity() * (window.innerWidth < 768 ? 0.7 : 1);
+      const visible = section.getBoundingClientRect().top < window.innerHeight &&
+        transition.getBoundingClientRect().bottom > 0;
+      const o = visible ? (window.innerWidth < 768 ? 0.43 : 0.62) : 0;
       wrap.style.opacity = String(o);
       if (handle) {
         handle.setOpacity(o);

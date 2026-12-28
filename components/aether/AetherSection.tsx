@@ -118,7 +118,6 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
         scene = createScene(e, fonts);
         rebuild();
         setProgress(1);
-        setReady(true);
         loop(performance.now());
       } catch (err) {
         console.error(err);
@@ -128,7 +127,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
 
     let last = performance.now();
     let lastP = -1;
-    let stillDone = false;
+    let framePresented = false;
     let lastStats = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
@@ -144,10 +143,10 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       lastP = P;
       // reduced motion: one high-quality still, no camera move, no particles
       if (!animate) {
-        if (!stillDone) {
+        if (!framePresented) {
           engine.setFrame({ cam: cameraAt(camP, w / h, w < 768, true), stars: tl.stars, disk: tl.disk, lens: 0, lensPos: 0, ring: tl.ring, horizon: tl.horizon, core: 0, fade: 1, scrim: 0.5 }, true);
-          void engine.renderStill(32);
-          stillDone = true;
+          void engine.renderStill(32).then(() => { if (!cancelled) setReady(true); });
+          framePresented = true;
         }
         return;
       }
@@ -169,6 +168,10 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       );
       scene.update(tl, cameraAt(P, w / h, w < 768), [w, h]);
       engine.render(dt);
+      if (!framePresented) {
+        framePresented = true;
+        setReady(true);
+      }
       if (debug && statsRef.current && now - lastStats > 250) {
         lastStats = now;
         const i = engine.info();
@@ -189,7 +192,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       resizeTimer = setTimeout(() => {
         engine?.resize();
         rebuild();
-        stillDone = false;
+        framePresented = false;
       }, 200);
     };
     window.addEventListener("resize", onResize);
@@ -223,7 +226,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       const tl = timelineAt(P, plain);
       capRefs.current.forEach((el, i) => {
         if (!el) return;
-        const o = plain || !ready ? tl.captionLight[i] : 0;
+        const o = tl.captionLight[i];
         el.style.opacity = o.toFixed(3);
       });
       // plain modes: the backdrop is a still, so the finale's fade to black is a plain opacity fade
@@ -242,7 +245,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [mode, ready]);
+  }, [mode]);
 
   // keyboard: arrows / Page keys / space move exactly one step while pinned
   useEffect(() => {
@@ -297,27 +300,28 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
     >
       <div ref={stageRef} className="aether-stage sticky top-0 h-[100svh] overflow-hidden bg-black">
         <div ref={backRef} className="absolute inset-0">
-        {live && (
-          <canvas
-            ref={canvasRef}
+          {live && (
+            <canvas
+              ref={canvasRef}
+              aria-hidden
+              className="absolute inset-0 h-full w-full"
+            />
+          )}
+          {/* Reveal the rendered frame through the still, without a dip to black. */}
+          <div
             aria-hidden
-            className="absolute inset-0 h-full w-full transition-opacity duration-[1600ms] ease-out"
-            style={{ opacity: ready ? 1 : 0 }}
-          />
-        )}
-        {!ready && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={asset("/aether/still-4k.webp")}
-            alt=""
-            aria-hidden
-            className="absolute inset-0 h-full w-full object-cover object-[62%_50%]"
-          />
-        )}
+            className="pointer-events-none absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none"
+            style={{ opacity: ready ? 0 : 1 }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={asset("/aether/still-4k.webp")}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover object-[62%_50%]"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.85)_0%,transparent_55%)] md:bg-[linear-gradient(90deg,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.6)_30%,transparent_60%)]" />
+          </div>
         </div>
-        {!ready && (
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.85)_0%,transparent_55%)] md:bg-[linear-gradient(90deg,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.6)_30%,transparent_60%)]" />
-        )}
 
         <div className="js-only absolute inset-x-5 top-6 z-10 flex items-center justify-between text-[0.8rem] text-white/85 md:inset-x-12 md:top-10">
           <a href="#work" className="hover:text-white">↑ All projects</a>
@@ -334,7 +338,10 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
 
         {/* The captions as real text: read by screen readers and search engines; their layout positions the canvas glyphs */}
         <p className="sr-only">Project 02. Aether OS, my Linux desktop. Each layer of the desktop falls into a black hole as you scroll.</p>
-        <ol className="ae-caps-wrap pointer-events-none absolute inset-0">
+        <ol
+          className="ae-caps-wrap pointer-events-none absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none"
+          style={{ opacity: mode === "live" && ready ? 0 : 1 }}
+        >
           {CAPTIONS.map((s, i) => (
             <li
               key={s.key}

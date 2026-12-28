@@ -23,7 +23,7 @@ The NCM-Mini training log is also an illustrative replay (labelled as such on th
 | Path | What |
 | --- | --- |
 | `components/bg/` | Fixed light-strand background (Three.js line strands, glow ribbons, particles; one shared GLSL field in `glsl.ts`) |
-| `components/sections/` | Nav, Hero, SelectedWork, NCM training card, blue→black transition, About/Contact/Footer |
+| `components/sections/` | Nav, Hero, SelectedWork, NCM training card, illustrated chapter transitions, About/Contact/Footer |
 | `components/ncm/` | NCM-Mini section: tokenizer, race, benchmark, stats, isometric chart, codebook meter |
 | `components/aether/` | ΛETHER section (see below) |
 | `public/fallback/` | Static frame for the background strands on low-end devices / without WebGL (add `?lowgpu` to the URL to preview) |
