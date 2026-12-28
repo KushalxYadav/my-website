@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useInView, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "@/components/providers/SmoothScroll";
 
@@ -32,18 +32,20 @@ function makeRow(step: number): Row {
 
 export default function TrainingCard() {
   const reduced = useReducedMotion();
+  const card = useRef<HTMLDivElement>(null);
+  const visible = useInView(card);
   const [rows, setRows] = useState<Row[]>(() => [18200, 18400, 18600, 18800, 19000].map(makeRow));
   const stepRef = useRef(19000);
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || !visible) return;
     const id = setInterval(() => {
       stepRef.current += 200;
       const r = makeRow(stepRef.current);
       setRows((prev) => [...prev.slice(-4), r]);
     }, 2600);
     return () => clearInterval(id);
-  }, [reduced]);
+  }, [reduced, visible]);
 
   // mouse parallax tilt
   const mx = useMotionValue(0);
@@ -56,17 +58,17 @@ export default function TrainingCard() {
   const ty = useTransform(sy, (v) => v * 8);
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || !visible) return;
     const onMove = (e: PointerEvent) => {
       mx.set((e.clientX / window.innerWidth) * 2 - 1);
       my.set((e.clientY / window.innerHeight) * 2 - 1);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => window.removeEventListener("pointermove", onMove);
-  }, [mx, my, reduced]);
+  }, [mx, my, reduced, visible]);
 
   return (
-    <div className="relative [perspective:1400px]">
+    <div ref={card} className="relative [perspective:1400px]">
       {/* glow behind card */}
       <div
         aria-hidden
@@ -75,7 +77,8 @@ export default function TrainingCard() {
       <motion.figure
         style={{ rotateY: rotY, rotateX: rotX, x: tx, y: ty, transformStyle: "preserve-3d" }}
         initial={{ opacity: 0, y: 30, filter: "blur(12px)" }}
-        animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
+        viewport={{ once: true }}
+        whileInView={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
         transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.5 }}
         className="glass w-full max-w-[520px] overflow-hidden !rounded-[20px] !bg-[#0a0f18]/70"
         aria-label="Illustrative NCM-Mini training run: 64 bytes are encoded into 5 levels of codes, from 4 coarse codes to 64 fine ones, with a live-updating loss log."
@@ -96,7 +99,7 @@ export default function TrainingCard() {
           </p>
         </div>
 
-        <Diagram animate={!reduced} />
+        <Diagram animate={visible && !reduced} />
 
         {/* log */}
         <div className="border-t border-white/[0.06] px-4 pb-3 pt-2.5 font-mono text-[0.62rem] sm:text-[0.66rem]">

@@ -100,11 +100,11 @@ export function timelineAt(P: number, reduced = false): Timeline {
   const captionDissolve: number[] = [];
   for (let i = 0; i < 6; i++) {
     const f = P - i;
-    const appear = i === 0 ? smooth(-0.15, z.appear * 0.8, f) : easeOut((f - 0.02) / (z.appear * 0.85));
+    const appear = i === 0 ? 1 : easeOut((f - 0.02) / (z.appear * 0.85));
     const dStart = z.appear + z.hold;
     const dissolve = clamp01((f - dStart) / z.dissolve);
     if (reduced) {
-      captionLight.push(smooth(0.02, z.appear, f) * (1 - smooth(1 - z.dissolve * 0.6, 1, f)));
+      captionLight.push((i === 0 ? 1 : smooth(0.02, z.appear, f)) * (1 - smooth(1 - z.dissolve * 0.6, 1, f)));
       captionDissolve.push(0);
     } else {
       captionLight.push(f < 0 ? 0 : appear);

@@ -7,8 +7,8 @@ import { asset } from "@/lib/content";
 
 /**
  * Fixed full-screen light-strand field behind the page.
- * - Lazy-loads Three.js after first paint.
- * - Fades out through the blue→black transition and stays off for ΛETHER; returns at About.
+ * - Lazy-loads Three.js as the NCM section approaches.
+ * - Fades out through the blue→black transition and stays off for ΛETHER and the paper sections.
  * - Low-end / no WebGL: static image. Reduced motion: a single static frame.
  */
 export default function StrandsBackground() {
@@ -17,12 +17,15 @@ export default function StrandsBackground() {
   const [mode, setMode] = useState<"pending" | "webgl" | "static">("pending");
 
   useEffect(() => {
-    const low = isLowEnd() || !canUseWebGL();
-    if (low) {
-      setMode("static");
-    } else {
-      setMode("webgl");
-    }
+    const section = document.getElementById("ncm");
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      setMode(isLowEnd() || !canUseWebGL() ? "static" : "webgl");
+    }, { rootMargin: "500px 0px" });
+    observer.observe(section);
+    return () => observer.disconnect();
   }, []);
 
   // Page-level opacity of the background (used by both modes)
@@ -36,11 +39,9 @@ export default function StrandsBackground() {
     const computeOpacity = () => {
       const vh = window.innerHeight;
       const tr = document.getElementById("transition")?.getBoundingClientRect();
-      const ab = document.getElementById("about")?.getBoundingClientRect();
-      if (ab && ab.top < vh) return smooth(0, 1, clamp01((vh - ab.top) / (vh * 0.9)));
-      // full strength in the hero, calmer behind dense content
       const ncm = document.getElementById("ncm")?.getBoundingClientRect();
-      const calm = ncm ? 1 - 0.38 * smooth(vh, vh * 0.2, ncm.top) : 1;
+      if (!ncm || ncm.top >= vh || (tr && tr.bottom < 0)) return 0;
+      const calm = 0.62;
       if (tr) {
         const p = clamp01(-tr.top / Math.max(1, tr.height - vh));
         const back = smooth(vh, 0, tr.top); // brighten again as the logo appears

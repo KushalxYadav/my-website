@@ -1,12 +1,13 @@
 "use client";
 
-import { CountUp, GlassCard, Headline, MaybeLink, Pill, Reveal } from "@/components/ui/primitives";
+import { CountUp, GlassCard, Headline, MaybeLink, Reveal } from "@/components/ui/primitives";
 import { LINKS } from "@/lib/content";
-import { BentoCard, ScrollStatement } from "./parts";
+import { BentoCard } from "./parts";
 import TokenizerViz from "./TokenizerViz";
 import RaceViz from "./RaceViz";
 import BenchmarkViz from "./BenchmarkViz";
 import LevelChart from "./LevelChart";
+import TrainingCard from "@/components/sections/TrainingCard";
 import CodebookViz from "./CodebookViz";
 
 function Stat({ children, label, muted = false, delay = 0 }: { children: React.ReactNode; label: string; muted?: boolean; delay?: number }) {
@@ -28,28 +29,27 @@ function Stat({ children, label, muted = false, delay = 0 }: { children: React.R
 
 export default function NcmSection() {
   return (
-    <section id="ncm" aria-labelledby="ncm-title" className="relative py-24 md:py-36">
+    <section id="ncm" aria-labelledby="ncm-title" className="relative overflow-x-clip py-28 md:py-36">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
-        <Reveal>
-          <Pill>project 01</Pill>
-        </Reveal>
-        <Headline
-          id="ncm-title"
-          parts={["NCM-Mini", { em: "in PyTorch" }]}
-          className="mt-6 max-w-4xl text-balance text-[clamp(2.3rem,5.4vw,4.6rem)] font-medium leading-[1] tracking-[-0.04em] text-white"
-        />
-
-        <div className="copy-shade mt-14 grid grid-cols-1 gap-10 md:mt-20 lg:grid-cols-[1.35fr_1fr] lg:gap-20">
-          <ScrollStatement
-            className="text-balance text-[clamp(1.6rem,3.1vw,2.6rem)] font-medium leading-[1.18] tracking-[-0.03em] text-white"
-            parts={["Could a language model sketch out the", { em: "gist" }, "of a story before filling in the words?"]}
-          />
-          <Reveal delay={0.1} className="lg:pt-3">
-            <p className="text-[1.02rem] leading-relaxed text-muted">
-              I read the Next-Concept Modeling paper (Kumbong et al., 2026) and built a version small enough to train
-              on my MacBook. I wanted to see how much faster it could write, and what it would lose along the way.
-            </p>
-          </Reveal>
+        <div className="grid items-center gap-14 lg:grid-cols-[1.12fr_1fr]">
+          <div className="copy-shade">
+            <p className="folio-label text-blue-bright">01 / Machine learning</p>
+            <Headline
+              id="ncm-title"
+              parts={["NCM-Mini", { em: "in PyTorch" }]}
+              className="mt-6 text-balance text-[clamp(2.3rem,5.4vw,4.6rem)] font-medium leading-none tracking-[-0.04em] text-white"
+            />
+            <Reveal as="p" className="mt-10 text-balance text-[clamp(1.48rem,2.2vw,2.15rem)] font-medium leading-[1.18] tracking-[-0.03em] text-white">
+              Could a language model sketch out the <em className="serif-i text-blue-bright">gist</em> of a story before filling in the words?
+            </Reveal>
+            <Reveal delay={0.1}>
+              <p className="mt-6 max-w-lg leading-relaxed text-muted">
+                I read the Next-Concept Modeling paper (Kumbong et al., 2026) and built a version small enough to train
+                on my MacBook. I wanted to see how much faster it could write, and what it would lose along the way.
+              </p>
+            </Reveal>
+          </div>
+          <div className="mx-auto w-full max-w-[520px]"><TrainingCard /></div>
         </div>
 
         {/* bento */}
@@ -142,12 +142,13 @@ export default function NcmSection() {
             ))}
           </ul>
           <div className="flex flex-wrap gap-3">
-            <MaybeLink href={LINKS.ncmRepo} className="btn btn-blue">
+            {LINKS.ncmRepo && <MaybeLink href={LINKS.ncmRepo} className="btn btn-blue">
               GitHub repo <span aria-hidden>↗</span>
-            </MaybeLink>
-            <MaybeLink href={LINKS.ncmWriteup} className="btn btn-ghost">
+            </MaybeLink>}
+            {LINKS.ncmWriteup && <MaybeLink href={LINKS.ncmWriteup} className="btn btn-ghost">
               Read my notes
-            </MaybeLink>
+            </MaybeLink>}
+            <a href="#aether" className="btn btn-ghost">Next project · ΛETHER OS ↓</a>
           </div>
         </Reveal>
       </div>

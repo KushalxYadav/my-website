@@ -52,7 +52,7 @@ export default function Transition() {
   }, []);
 
   return (
-    <section ref={root} id="transition" aria-hidden className="relative h-[260vh]">
+    <section ref={root} id="transition" aria-hidden className="relative h-[170vh]">
       <div className="sticky top-0 grid h-[100svh] place-items-center overflow-hidden">
         <div
           ref={square}

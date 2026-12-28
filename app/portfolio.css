@@ -1,0 +1,267 @@
+:root {
+  --paper: #f8f7f2;
+  --print: #161615;
+  --cobalt: #243cf0;
+}
+
+.paper, .masthead {
+  background: var(--paper);
+  color: var(--print);
+  color-scheme: light;
+}
+
+.folio-width {
+  width: min(87%, 1340px);
+  margin-inline: auto;
+}
+
+.folio-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 clamp(11px, .83vw, 13px)/1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+
+.asterisk { color: var(--cobalt); animation: spin-star 36s linear infinite }
+@keyframes spin-star { to { transform: rotate(360deg) } }
+
+.masthead {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  transition: color .35s, background-color .35s, opacity .3s;
+}
+.masthead nav {
+  height: var(--nav-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 19%, transparent);
+}
+.masthead.pinned { background: rgb(248 247 242 / .95); backdrop-filter: blur(15px) }
+.masthead.on-ink { background: rgb(5 7 10 / .88); color: white; --cobalt: #8cbaff }
+.masthead.in-space:not(:focus-within, .expanded) { opacity: 0; pointer-events: none }
+.monogram {
+  display: inline-block;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.11em;
+  padding-right: .1em;
+}
+.monogram span { color: var(--cobalt); margin-left: .035em }
+.site-links { display: flex; align-items: center; gap: clamp(28px, 3.2vw, 52px); font-size: 15px; font-weight: 500 }
+.site-links a { transition: color .2s }
+.site-links a:hover, .inline-link:hover { color: var(--cobalt) }
+.github-link, .intro-links a, .portal, footer a { display: inline-flex; align-items: center; gap: 6px }
+.github-link { border-left: 1px solid rgb(130 130 130 / .35); padding-left: clamp(28px, 3.2vw, 52px); }
+.github-link svg, footer svg { width: 17px; height: 17px }
+.menu-toggle { display: none }
+
+/* Full-bleed chapters have their own space above the title. */
+#ncm, #about, #aether { scroll-margin-top: calc(-1 * var(--nav-h) - 12px) }
+#work { scroll-margin-top: -12px }
+
+.opening { padding-top: var(--nav-h); overflow: clip }
+.cover {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  align-items: center;
+  padding-block: clamp(56px, 5.45vw, 90px) clamp(68px, 6.25vw, 112px);
+}
+.intro { position: relative; z-index: 1 }
+.intro h1 {
+  font-size: clamp(84px, 10.5vw, 163px);
+  font-weight: 570;
+  letter-spacing: -.066em;
+  margin: .21em 0 .23em -.05em;
+  line-height: .89;
+}
+.paper em, .correspondence em {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -.023em;
+  color: var(--cobalt);
+}
+.intro h1 em {
+  display: block;
+  margin-left: .025em;
+  font-size: 1.09em;
+  line-height: .91;
+}
+.intro-text {
+  color: #454541;
+  font-size: clamp(16px, 1.33vw, 21px);
+  line-height: 1.54;
+  letter-spacing: -.02em;
+  max-width: min(93%, 24em);
+  text-wrap: balance;
+}
+.intro-links { display: flex; align-items: center; gap: clamp(25px, 2.4vw, 40px); margin-top: clamp(26px, 2.6vw, 46px); font-size: clamp(14px, 1.08vw, 17px); font-weight: 500 }
+.intro-links .solid-link { border-radius: 50px; padding: 1em 1.48em; gap: 18px; background: var(--print); color: white; transition: background .24s }
+.solid-link:hover { background: var(--cobalt) }
+.inline-link { padding-block: .2em; border-bottom: 1px solid currentColor; transition: color .2s }
+.intro-links svg, .github-link svg { transition: transform .3s }
+.solid-link:hover svg { transform: translateY(3px) }
+.inline-link:hover svg, .github-link:hover svg { transform: translate(2px,-2px) }
+
+.landscape {
+  display: block;
+  position: relative;
+  width: 110%;
+  margin-left: -3%;
+  mix-blend-mode: multiply;
+}
+.landscape img { width: 100%; filter: contrast(1.035); mask-image: linear-gradient(90deg, transparent, black 3% 96%, transparent) }
+.landscape i {
+  position: absolute;
+  background: var(--cobalt);
+  width: 2.7%;
+  aspect-ratio: 1;
+  clip-path: polygon(50% 0, 56% 43%,100% 50%,56% 57%,50% 100%,44% 57%,0 50%,44% 43%);
+  animation: sparkle 4s ease-in-out infinite;
+}
+.landscape i:nth-of-type(1) { left: 13%; top: 12% }
+.landscape i:nth-of-type(2) { left: 79%; top: 43%; animation-delay: -1s }
+.landscape i:nth-of-type(3) { left: 67%; top: 5%; animation-delay: -2s; width: 1.5% }
+@keyframes sparkle { 0%,100% { transform: scale(.25); opacity: .1 } 45% { transform: scale(1); opacity: 1 } }
+.portal {
+  position: absolute;
+  right: 9%;
+  bottom: 3%;
+  color: var(--cobalt);
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .3s, transform .3s;
+}
+.landscape:is(:hover,:focus-visible) .portal { opacity: 1; transform: translateY(0) }
+@media (prefers-reduced-motion: no-preference) {
+  .intro > * { animation: introduce .75s var(--ease-out-expo) backwards }
+  .intro h1 { animation-delay: .08s }
+  .intro-text { animation-delay: .16s }
+  .intro-links { animation-delay: .24s }
+  .landscape { animation: ink-in 1s ease-out backwards }
+}
+@keyframes introduce { from { opacity: 0; transform: translateY(16px) } }
+@keyframes ink-in { from { opacity: 0 } }
+
+.work-index { padding-bottom: clamp(90px, 10vw, 160px) }
+.section-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #afafa8;
+  padding-block: clamp(36px, 4vw, 70px);
+}
+.paper h2 { font-size: clamp(54px, 6.1vw, 96px); font-weight: 500; letter-spacing: -.052em; line-height: 1 }
+.paper h2 em { font-size: 1.1em }
+.section-line .folio-label { color: #60605a; letter-spacing: .04em }
+.projects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5% }
+.print { overflow: hidden; background: #eeede7; padding: 5% 7%; margin-bottom: 30px }
+.print img { filter: contrast(1.035); mix-blend-mode: multiply; transition: transform .85s var(--ease-out-expo) }
+.project:hover img { transform: scale(1.05) }
+.project .folio-label { color: #555550; font-size: 11px }
+.project .folio-label span { color: var(--cobalt) }
+.project h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-block: 12px;
+  font-size: clamp(32px, 3.4vw, 54px);
+  font-weight: 500;
+  letter-spacing: -.055em;
+  line-height: 1.2;
+}
+.project h3 svg { width: .84em; height: .84em; transform: rotate(-45deg); transition: transform .3s }
+.project:hover h3 { color: var(--cobalt) }
+.project:hover svg { transform: rotate(0) }
+.project > p:last-child, .bio-copy p:not(.folio-label), .correspondence p:last-child {
+  color: #484844;
+  max-width: 46ch;
+  letter-spacing: -.014em;
+  font-size: clamp(17px, 1.31vw, 21px);
+  line-height: 1.55;
+}
+.bio { padding-block: clamp(104px, 12vw, 190px) }
+.bio .folio-width { display: grid; grid-template-columns: 1fr 1fr; gap: 8% }
+.bio h2 { margin-top: 32px }
+.bio h2 em { display: block }
+.bio-copy p:not(:first-child) { margin-top: 1.2em }
+.bio-copy p.folio-label { margin-block: 40px 16px; color: var(--cobalt) }
+.bio-copy ul { display: flex; flex-wrap: wrap; column-gap: 1.5em; row-gap: .6em; font: 14px var(--font-mono) }
+.correspondence { background: var(--cobalt); color: white }
+section.correspondence { padding-block: clamp(64px,7vw,120px) }
+.correspondence .asterisk, .correspondence em, .correspondence p:last-child { color: inherit }
+.correspondence h2 { font-size: clamp(72px,12vw,196px); line-height: 1; letter-spacing: -.052em; margin: .23em 0 }
+.correspondence h2 svg { display: inline; width: .8em; height: .8em; vertical-align: baseline; transition: transform .4s }
+.correspondence h2 a:hover svg { transform: translate(8%, -8%) }
+footer .folio-width {
+  border-top: 1px solid #ffffff65;
+  padding-block: 32px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  font-size: 14px;
+}
+footer span { margin-right: auto }
+footer a:hover { text-decoration: underline; text-underline-offset: 4px }
+
+@media (max-width: 960px) {
+  .folio-width { width: 90% }
+  .intro-links { gap: 19px }
+  .intro-links .solid-link { gap: 8px; padding: .9em 1.15em }
+  .cover { grid-template-columns: 46% 54% }
+  .intro-text { max-width: 96% }
+  .landscape { margin-left: -1% }
+  .bio .folio-width { gap: 5% }
+  .portal { font-size: 12px; bottom: -6% }
+}
+
+@media (max-width: 740px) {
+  .folio-width { width: calc(100% - 44px) }
+  .monogram { font-size: 30px }
+  .menu-toggle { display: flex; cursor: pointer; align-items: center; gap: 10px; height: 44px; font-weight: 500; font-size: 14px }
+  .menu-toggle span { display: block; width: 20px; height: 8px; border-block: 1.5px solid currentColor }
+  .expanded .menu-toggle span { height: 2px; border-bottom: none }
+  .site-links {
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto;
+    background: inherit;
+    padding: 10px 22px 24px;
+    box-shadow: 0 24px 32px #0001;
+  }
+  .masthead.expanded nav { background: inherit }
+  .expanded .site-links { display: grid; gap: 0 }
+  .site-links a { border: none; padding: 12px 0; font-size: 21px; letter-spacing: -.04em }
+  .cover { grid-template-columns: minmax(0,1fr); padding-block: 42px; gap: 32px }
+  .intro-label .asterisk { width: 19px; height: 19px }
+  .intro h1 { font-size: clamp(78px, 22.5vw, 118px); margin-block: .24em .3em }
+  .intro-text { max-width: 27em }
+  .intro-links { gap: 26px; margin-top: 22px }
+  .intro-links .solid-link { gap: 12px; padding: .95em 1.35em }
+  .landscape { width: 108%; margin-left: -4% }
+  .portal { display: none }
+  .paper h2 { font-size: clamp(39px, 10.6vw, 75px) }
+  .section-line .folio-label { font-size: 10px }
+  .projects, .bio .folio-width { grid-template-columns: 1fr; gap: 52px }
+  .print { margin-bottom: 22px }
+  .bio .folio-width { gap: 28px }
+  .bio h2 { margin-top: 24px }
+  .bio h2 em { font-size: 1.24em }
+  .correspondence h2 { font-size: 16vw; margin-block: .41em }
+  footer .folio-width { flex-wrap: wrap; gap: 16px; font-size: 13px }
+  footer a { gap: 2px }
+  footer span { order: 1; width: 100% }
+  footer a:last-child { order: -1; width: 100% }
+}
+@media (max-width: 360px) {
+  .intro-links { gap: 17px; font-size: 13px }
+  .intro-links .solid-link { padding-inline: 1em; gap: 6px }
+  .section-line .folio-label, .scene-number { display: none }
+}

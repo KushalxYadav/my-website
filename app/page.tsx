@@ -2,7 +2,7 @@ import SmoothScroll from "@/components/providers/SmoothScroll";
 import StrandsBackground from "@/components/bg/StrandsBackground";
 import Nav from "@/components/sections/Nav";
 import Hero from "@/components/sections/Hero";
-import StackStrip from "@/components/sections/StackStrip";
+import SelectedWork from "@/components/sections/SelectedWork";
 import NcmSection from "@/components/ncm/NcmSection";
 import Transition from "@/components/sections/Transition";
 import AetherSection from "@/components/aether/AetherSection";
@@ -22,12 +22,10 @@ export default function Page() {
       <Nav />
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         <Hero />
-        <div id="work">
-          <StackStrip />
-          <NcmSection />
-          <Transition />
-          <AetherSection />
-        </div>
+        <SelectedWork />
+        <NcmSection />
+        <Transition />
+        <AetherSection />
         <About />
         <Contact />
       </main>

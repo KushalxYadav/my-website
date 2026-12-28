@@ -14,7 +14,7 @@ export const SITE = {
 };
 
 /**
- * Project links. `null` renders the button as "coming soon" (disabled) instead of a dead link.
+ * Project links. `null` hides the button until the destination is ready.
  * TODO: replace with the real repository / write-up URLs.
  */
 export const LINKS = {
@@ -44,14 +44,6 @@ export const CODEBOOK = {
   after: 412, // shown as "400+"
   gridSize: 512, // number of cells drawn in the meter (visual only)
 };
-
-export const NAV_LINKS = [
-  { href: "#work", label: "Work" },
-  { href: "#ncm", label: "NCM" },
-  { href: "#aether", label: "ΛETHER" },
-  { href: "#about", label: "About" },
-  { href: "#contact", label: "Contact" },
-];
 
 export const STACK = [
   { code: "PY", name: "python" },

@@ -223,7 +223,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       const tl = timelineAt(P, plain);
       capRefs.current.forEach((el, i) => {
         if (!el) return;
-        const o = plain ? tl.captionLight[i] : 0;
+        const o = plain || !ready ? tl.captionLight[i] : 0;
         el.style.opacity = o.toFixed(3);
       });
       // plain modes: the backdrop is a still, so the finale's fade to black is a plain opacity fade
@@ -242,7 +242,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [mode]);
+  }, [mode, ready]);
 
   // keyboard: arrows / Page keys / space move exactly one step while pinned
   useEffect(() => {
@@ -305,7 +305,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
             style={{ opacity: ready ? 1 : 0 }}
           />
         )}
-        {mode === "static" && (
+        {!ready && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={asset("/aether/still-4k.webp")}
@@ -315,9 +315,15 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
           />
         )}
         </div>
-        {mode === "static" && (
+        {!ready && (
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.85)_0%,transparent_55%)] md:bg-[linear-gradient(90deg,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.6)_30%,transparent_60%)]" />
         )}
+
+        <div className="js-only absolute inset-x-5 top-6 z-10 flex items-center justify-between text-[0.8rem] text-white/85 md:inset-x-12 md:top-10">
+          <a href="#work" className="hover:text-white">↑ All projects</a>
+          <span className="scene-number folio-label">02 / ΛETHER OS</span>
+          <a href="#about" className="hover:text-white">Skip to about ↓</a>
+        </div>
 
         {/* preloader: a thin lavender line */}
         {live && !ready && (
@@ -369,12 +375,13 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
                 {FINAL.text}
               </p>
               <div className="mt-9 flex flex-wrap justify-center gap-3" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
-                <AeLink href={LINKS.aetherRepo} strong>
+                {LINKS.aetherRepo && <AeLink href={LINKS.aetherRepo} strong>
                   GitHub <span aria-hidden className="font-sans">↗</span>
-                </AeLink>
-                <AeLink href={LINKS.aetherCaseStudy}>
+                </AeLink>}
+                {LINKS.aetherCaseStudy && <AeLink href={LINKS.aetherCaseStudy}>
                   Design notes <span aria-hidden>→</span>
-                </AeLink>
+                </AeLink>}
+                <a href="#about" className="btn btn-ghost">About me ↓</a>
               </div>
             </div>
           </div>
