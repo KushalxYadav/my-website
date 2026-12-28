@@ -1,10 +1,11 @@
 @import "tailwindcss";
+@import "./portfolio.css";
 
 @theme {
   --color-ink: #05070a;
   --color-fg: #e8ecf3;
-  --color-muted: #8b93a3;
-  --color-dim: #5b6372;
+  --color-muted: #a9b1c0;
+  --color-dim: #8892a6;
   --color-line: rgb(255 255 255 / 0.08);
   --color-blue: #3b82f6;
   --color-blue-bright: #4da8ff;
@@ -28,7 +29,7 @@
 
 :root {
   color-scheme: dark;
-  --nav-h: 64px;
+  --nav-h: clamp(72px, 6.7vw, 100px);
 }
 
 html {
@@ -84,6 +85,22 @@ html.lenis body {
   font-weight: 400;
   letter-spacing: -0.01em;
   padding-right: 0.04em;
+}
+
+/* Keep the light strands visible around the copy without washing out the type. */
+.copy-shade {
+  position: relative;
+  isolation: isolate;
+}
+.copy-shade::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: -1rem;
+  background: var(--color-ink);
+  opacity: 0.78;
+  filter: blur(1.5rem);
 }
 
 /* Grain overlay */

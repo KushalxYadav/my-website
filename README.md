@@ -10,20 +10,20 @@ npm run build    # static site in ./out
 
 ## Where to edit
 
-Everything you'll want to change lives in `lib/content.ts`:
+The introduction, project covers, and bio are in `components/sections/Hero.tsx`, `SelectedWork.tsx`, and `Outro.tsx`. The illustrations live in `public/prints/`, with layout and colors in `app/portfolio.css`. Shared data lives in `lib/content.ts`.
 
-- `LINKS`: NCM repo/write-up and ΛETHER repo/case study. While a link is `null` its button shows as disabled ("coming soon").
+- `LINKS`: NCM repo/write-up and ΛETHER repo/case study. While a link is `null` its button stays hidden.
 - `LEVEL_LOSS`: the per-level loss numbers for the isometric chart. These are **illustrative placeholders**: paste your real values and set `illustrative: false` to remove the "illustrative values" badge.
 - `CODEBOOK`, `STACK`, `AETHER_STEPS`, `SITE`.
 
-The hero training log is also an illustrative replay (labelled as such on the card); its curve lives in `components/sections/TrainingCard.tsx` (`makeRow`).
+The NCM-Mini training log is also an illustrative replay (labelled as such on the card); its curve lives in `components/sections/TrainingCard.tsx` (`makeRow`).
 
 ## Layout
 
 | Path | What |
 | --- | --- |
 | `components/bg/` | Fixed light-strand background (Three.js line strands, glow ribbons, particles; one shared GLSL field in `glsl.ts`) |
-| `components/sections/` | Nav, Hero (+ training card), stack strip, blue→black transition, About/Contact/Footer |
+| `components/sections/` | Nav, Hero, SelectedWork, NCM training card, illustrated chapter transitions, About/Contact/Footer |
 | `components/ncm/` | NCM-Mini section: tokenizer, race, benchmark, stats, isometric chart, codebook meter |
 | `components/aether/` | ΛETHER section (see below) |
 | `public/fallback/` | Static frame for the background strands on low-end devices / without WebGL (add `?lowgpu` to the URL to preview) |

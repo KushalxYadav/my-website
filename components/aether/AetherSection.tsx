@@ -118,7 +118,6 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
         scene = createScene(e, fonts);
         rebuild();
         setProgress(1);
-        setReady(true);
         loop(performance.now());
       } catch (err) {
         console.error(err);
@@ -128,7 +127,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
 
     let last = performance.now();
     let lastP = -1;
-    let stillDone = false;
+    let framePresented = false;
     let lastStats = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
@@ -144,10 +143,10 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       lastP = P;
       // reduced motion: one high-quality still, no camera move, no particles
       if (!animate) {
-        if (!stillDone) {
+        if (!framePresented) {
           engine.setFrame({ cam: cameraAt(camP, w / h, w < 768, true), stars: tl.stars, disk: tl.disk, lens: 0, lensPos: 0, ring: tl.ring, horizon: tl.horizon, core: 0, fade: 1, scrim: 0.5 }, true);
-          void engine.renderStill(32);
-          stillDone = true;
+          void engine.renderStill(32).then(() => { if (!cancelled) setReady(true); });
+          framePresented = true;
         }
         return;
       }
@@ -169,6 +168,10 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       );
       scene.update(tl, cameraAt(P, w / h, w < 768), [w, h]);
       engine.render(dt);
+      if (!framePresented) {
+        framePresented = true;
+        setReady(true);
+      }
       if (debug && statsRef.current && now - lastStats > 250) {
         lastStats = now;
         const i = engine.info();
@@ -189,7 +192,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       resizeTimer = setTimeout(() => {
         engine?.resize();
         rebuild();
-        stillDone = false;
+        framePresented = false;
       }, 200);
     };
     window.addEventListener("resize", onResize);
@@ -223,7 +226,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
       const tl = timelineAt(P, plain);
       capRefs.current.forEach((el, i) => {
         if (!el) return;
-        const o = plain ? tl.captionLight[i] : 0;
+        const o = tl.captionLight[i];
         el.style.opacity = o.toFixed(3);
       });
       // plain modes: the backdrop is a still, so the finale's fade to black is a plain opacity fade
@@ -297,27 +300,34 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
     >
       <div ref={stageRef} className="aether-stage sticky top-0 h-[100svh] overflow-hidden bg-black">
         <div ref={backRef} className="absolute inset-0">
-        {live && (
-          <canvas
-            ref={canvasRef}
+          {live && (
+            <canvas
+              ref={canvasRef}
+              aria-hidden
+              className="absolute inset-0 h-full w-full"
+            />
+          )}
+          {/* Reveal the rendered frame through the still, without a dip to black. */}
+          <div
             aria-hidden
-            className="absolute inset-0 h-full w-full transition-opacity duration-[1600ms] ease-out"
-            style={{ opacity: ready ? 1 : 0 }}
-          />
-        )}
-        {mode === "static" && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={asset("/aether/still-4k.webp")}
-            alt=""
-            aria-hidden
-            className="absolute inset-0 h-full w-full object-cover object-[62%_50%]"
-          />
-        )}
+            className="pointer-events-none absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none"
+            style={{ opacity: ready ? 0 : 1 }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={asset("/aether/still-4k.webp")}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover object-[62%_50%]"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.85)_0%,transparent_55%)] md:bg-[linear-gradient(90deg,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.6)_30%,transparent_60%)]" />
+          </div>
         </div>
-        {mode === "static" && (
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.85)_0%,transparent_55%)] md:bg-[linear-gradient(90deg,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.6)_30%,transparent_60%)]" />
-        )}
+
+        <div className="js-only absolute inset-x-5 top-6 z-10 flex items-center justify-between text-[0.8rem] text-white/85 md:inset-x-12 md:top-10">
+          <a href="#work" className="hover:text-white">↑ All projects</a>
+          <span className="scene-number folio-label">02 / ΛETHER OS</span>
+          <a href="#about" className="hover:text-white">Skip to about ↓</a>
+        </div>
 
         {/* preloader: a thin lavender line */}
         {live && !ready && (
@@ -327,15 +337,18 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
         )}
 
         {/* The captions as real text: read by screen readers and search engines; their layout positions the canvas glyphs */}
-        <p className="sr-only">Project 02. A slow fall into a black hole, where each layer of the system falls in turn.</p>
-        <ol className="ae-caps-wrap pointer-events-none absolute inset-0">
+        <p className="sr-only">Project 02. Aether OS, my Linux desktop. Each layer of the desktop falls into a black hole as you scroll.</p>
+        <ol
+          className="ae-caps-wrap pointer-events-none absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none"
+          style={{ opacity: mode === "live" && ready ? 0 : 1 }}
+        >
           {CAPTIONS.map((s, i) => (
             <li
               key={s.key}
               ref={(el) => {
                 capRefs.current[i] = el;
               }}
-              className="ae-cap ae-ghost absolute inset-x-6 bottom-[10svh] max-w-[30rem] md:inset-x-auto md:bottom-auto md:left-[max(2rem,calc((100vw-80rem)/2+2rem))] md:top-1/2 md:-translate-y-1/2"
+              className="ae-cap ae-ghost absolute left-6 right-10 bottom-[10svh] max-w-[30rem] md:inset-x-auto md:bottom-auto md:left-[max(2rem,calc((100vw-80rem)/2+2rem))] md:top-1/2 md:-translate-y-1/2"
               style={{ opacity: 0 }}
             >
               <p className="font-[500] text-[0.6875rem] uppercase tracking-[0.28em] text-[#8e8fb8]" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
@@ -353,7 +366,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
         </ol>
 
         {/* Finale */}
-        <div className="ae-finale absolute inset-0 grid place-items-center px-6 text-center">
+        <div className="ae-finale absolute inset-0 grid place-items-center px-10 text-center md:px-6">
           <div>
             <h2
               id="aether-title"
@@ -365,23 +378,24 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
               <span data-w="">ΛETHER</span> <span data-w="" className="text-[0.42em] tracking-[0.2em] text-[#8e8fb8]">OS</span>
             </h2>
             <div ref={subRef} style={{ opacity: 0, visibility: "hidden" }}>
-              <p className="mx-auto mt-7 max-w-md text-[1.02rem] font-light text-[#eff2ff]/80" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
+              <p className="mx-auto mt-7 max-w-md text-balance text-[1.02rem] font-light text-[#eff2ff]/80" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
                 {FINAL.text}
               </p>
               <div className="mt-9 flex flex-wrap justify-center gap-3" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
-                <AeLink href={LINKS.aetherRepo} strong>
-                  GitHub <span aria-hidden>↗</span>
-                </AeLink>
-                <AeLink href={LINKS.aetherCaseStudy}>
-                  Case study <span aria-hidden>→</span>
-                </AeLink>
+                {LINKS.aetherRepo && <AeLink href={LINKS.aetherRepo} strong>
+                  GitHub <span aria-hidden className="font-sans">↗</span>
+                </AeLink>}
+                {LINKS.aetherCaseStudy && <AeLink href={LINKS.aetherCaseStudy}>
+                  Design notes <span aria-hidden>→</span>
+                </AeLink>}
+                <a href="#about" className="btn btn-ghost">About me ↓</a>
               </div>
             </div>
           </div>
         </div>
 
         {/* Step indicator 01–07 */}
-        <nav aria-label="ΛETHER steps" className="js-only absolute right-4 top-1/2 -translate-y-1/2 md:right-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
+        <nav aria-label="ΛETHER steps" className="js-only absolute right-2 top-1/2 -translate-y-1/2 md:right-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
           <ol className="flex flex-col gap-1">
             {AETHER_STEPS.map((s, i) => (
               <li key={s.key}>
@@ -396,7 +410,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
                     {s.label}
                   </span>
                   <span className={`ae-caps tabular-nums transition-colors duration-700 ${step === i ? "!text-[#eff2ff]" : "opacity-50"}`}>{String(i + 1).padStart(2, "0")}</span>
-                  <span className={`block h-px transition-all duration-700 ${step === i ? "w-6 bg-[#eff2ff]" : "w-3 bg-[#8e8fb8]/40"}`} />
+                  <span className={`hidden h-px transition-all md:block duration-700 ${step === i ? "w-6 bg-[#eff2ff]" : "w-3 bg-[#8e8fb8]/40"}`} />
                 </button>
               </li>
             ))}

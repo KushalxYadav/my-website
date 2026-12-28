@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4DA8FF"/><stop offset="1" stop-color="#3B82F6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><text x="32" y="42" text-anchor="middle" font-family="ui-sans-serif,system-ui,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#fff" letter-spacing="-1">KY</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#f8f7f2"/>
+  <path fill="none" stroke="#151515" stroke-width="6" d="M11 17v30m1-14 13-16m-11 13 13 17m3-30 10 16L51 17M40 33v14"/>
+  <circle cx="52" cy="44" r="4" fill="#253bff"/>
+</svg>

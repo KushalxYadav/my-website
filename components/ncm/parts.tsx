@@ -1,7 +1,7 @@
 "use client";
 
-import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
-import { useRef, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import { type ReactNode } from "react";
 import { GlassCard } from "@/components/ui/primitives";
 
 export function hash(n: number) {
@@ -50,41 +50,6 @@ export function BentoCard({
         <p className="max-w-prose text-[0.9rem] leading-relaxed text-muted">{caption}</p>
       </GlassCard>
     </motion.div>
-  );
-}
-
-/** Statement revealed word by word, scrubbed by scroll. */
-export function ScrollStatement({ parts, className = "" }: { parts: (string | { em: string })[]; className?: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.88", "end 0.5"] });
-  const words: { w: string; em: boolean }[] = [];
-  parts.forEach((p) =>
-    typeof p === "string"
-      ? p.split(/\s+/).filter(Boolean).forEach((w) => words.push({ w, em: false }))
-      : words.push({ w: p.em, em: true }),
-  );
-  return (
-    <p ref={ref} className={className}>
-      {words.map((x, i) => (
-        <Word key={i} i={i} n={words.length} p={scrollYProgress} em={x.em}>
-          {x.w}
-        </Word>
-      ))}
-    </p>
-  );
-}
-
-function Word({ children, i, n, p, em }: { children: string; i: number; n: number; p: MotionValue<number>; em: boolean }) {
-  const a = i / n;
-  const b = a + 1.6 / n;
-  const opacity = useTransform(p, [a, b], [0.14, 1]);
-  const blur = useTransform(p, [a, b], ["blur(4px)", "blur(0px)"]);
-  return (
-    <>
-      <motion.span style={{ opacity, filter: blur }} className={`inline-block ${em ? "serif-i text-blue-bright" : ""}`}>
-        {children}
-      </motion.span>{" "}
-    </>
   );
 }
 

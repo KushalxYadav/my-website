@@ -4,9 +4,9 @@
 export const CONFIG = {
   /* ---------------- speed: slow, cinematic, never rushed ---------------- */
   speed: {
-    stepLength: 340, // vh of scroll per step (7 steps ≈ 2400vh pinned)
-    scrub: 2.5, // ScrollTrigger scrub (seconds to catch up)
-    maxStepsPerSecond: 0.4, // hard cap on how fast the animation may advance (1 step per 2.5 s)
+    stepLength: 108, // vh of scroll per step
+    scrub: 1.1, // ScrollTrigger scrub (seconds to catch up)
+    maxStepsPerSecond: 1, // cap the animation at one step per second
     appearRatio: 0.25, // per step: appear zone
     holdRatio: 0.4, // per step: hold zone (text fully readable). Dissolve = the rest (0.35)
     lenisLerp: 0.05, // Lenis smoothing inside the section only

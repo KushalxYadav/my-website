@@ -177,27 +177,29 @@ export default function LevelChart() {
         </p>
       )}
 
-      <table className="sr-only">
-        <caption>
-          Loss per level ({LEVEL_LOSS.unit}){LEVEL_LOSS.illustrative ? ", illustrative placeholder values" : ""}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Level</th>
-            <th scope="col">{LEVEL_LOSS.small.label}</th>
-            <th scope="col">{LEVEL_LOSS.large.label}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {LEVEL_LOSS.levels.map((l, i) => (
-            <tr key={l}>
-              <th scope="row">{l}</th>
-              <td>{LEVEL_LOSS.small.values[i]}</td>
-              <td>{LEVEL_LOSS.large.values[i]}</td>
+      <div className="sr-only">
+        <table>
+          <caption>
+            Loss per level ({LEVEL_LOSS.unit}){LEVEL_LOSS.illustrative ? ", illustrative placeholder values" : ""}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Level</th>
+              <th scope="col">{LEVEL_LOSS.small.label}</th>
+              <th scope="col">{LEVEL_LOSS.large.label}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {LEVEL_LOSS.levels.map((l, i) => (
+              <tr key={l}>
+                <th scope="row">{l}</th>
+                <td>{LEVEL_LOSS.small.values[i]}</td>
+                <td>{LEVEL_LOSS.large.values[i]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
