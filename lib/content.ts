@@ -10,7 +10,7 @@ export const SITE = {
   github: "https://github.com/KushalxYadav",
   instagram: "https://www.instagram.com/kesuuydv/",
   description:
-    "Kushal Yadav: data science student at SASTech. Language models in PyTorch, a Wayland desktop in Rust. Projects: NCM-Mini and ΛETHER OS.",
+    "I’m Kushal Yadav, a designer, developer and data science student at SASTech. Here’s how I built NCM-Mini in PyTorch and why I’m writing a Linux desktop in Rust.",
 };
 
 /**
@@ -69,42 +69,42 @@ export const AETHER_STEPS = [
     key: "stars",
     label: "Stars",
     layer: "services",
-    text: "Rust services on D-Bus: status, notifications, Wi-Fi, sound, Bluetooth, power.",
+    text: "I’m building a Linux desktop. I wrote the services for sound, Wi-Fi and notifications in Rust.",
   },
   {
     key: "disk",
     label: "Accretion disk",
     layer: "shell",
-    text: "A desktop shell in Qt 6/QML and C++20: top bar, dock, launcher, Quick Settings, Files, Settings, System Monitor.",
+    text: "I built the shell in Qt 6, QML and C++20. Then I got a little picky about the dock.",
   },
   {
     key: "lensing",
     label: "Lensing",
     layer: "glass",
-    text: "Glass that blurs what’s really behind it, drawn by the compositor.",
+    text: "As a window slides behind the dock, I want the colors in the glass to move with it.",
   },
   {
     key: "ring",
     label: "Photon ring",
     layer: "protocol",
-    text: "aether-shell-v1, a private Wayland protocol between the compositor and the shell.",
+    text: "I wrote aether-shell-v1, a private Wayland protocol that lets the shell talk to my compositor.",
   },
   {
     key: "horizon",
     label: "Event horizon",
     layer: "compositor",
-    text: "aether-compositor: my Wayland compositor in Rust. DRM/KMS, no unsafe code, draws nothing when idle.",
+    text: "My Rust compositor blurs the actual pixels behind the dock. It draws nothing when idle.",
   },
   {
     key: "singularity",
     label: "Singularity",
     layer: "kernel",
-    text: "Fedora Linux at the core.",
+    text: "Under it all is Fedora Linux. I drew the line at writing a kernel.",
   },
   {
     key: "wordmark",
     label: "ΛETHER OS",
     layer: "system",
-    text: "In development · runs as a full session in a Fedora VM",
+    text: "Still in development. I run the full session in a Fedora VM.",
   },
 ] as const;

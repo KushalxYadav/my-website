@@ -118,7 +118,7 @@ export default function Nav() {
             building ΛETHER OS
           </span>
           <a href="#contact" className="btn btn-blue hidden !h-9 !px-4 !text-[0.84rem] sm:inline-flex">
-            Get in touch
+            Say hello
           </a>
           <button
             type="button"
@@ -172,7 +172,7 @@ export default function Nav() {
                 building ΛETHER OS
               </span>
               <a href="#contact" onClick={() => setOpen(false)} className="btn btn-blue !h-9 !px-4 !text-sm">
-                Get in touch
+                Say hello
               </a>
             </div>
           </motion.div>

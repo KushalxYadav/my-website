@@ -14,16 +14,17 @@ export function About() {
         <Reveal>
           <Pill>about</Pill>
         </Reveal>
-        <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-end lg:gap-20">
+        <div className="copy-shade mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-end lg:gap-20">
           <Headline
             id="about-title"
             parts={["I like knowing", { em: "why" }, "it works."]}
-            className="text-[clamp(2.4rem,5.6vw,4.8rem)] font-medium leading-[1] tracking-[-0.045em] text-white"
+            className="text-balance text-[clamp(2.4rem,5.6vw,4.8rem)] font-medium leading-[1] tracking-[-0.045em] text-white"
           />
           <Reveal delay={0.15}>
             <p className="max-w-xl text-[1.05rem] leading-relaxed text-muted">
-              I’m a data science student at SASTech who learns by rebuilding things: a language model from a paper, a
-              desktop from the compositor up. I keep the benchmarks honest, especially the ones that don’t go my way.
+              I study data science at SASTech. My favorite part of design is when a small visual decision turns into
+              a programming problem. For the black hole on this page, I had to find out exactly where your browser
+              puts each letter so I could pull it apart.
             </p>
           </Reveal>
         </div>
@@ -46,7 +47,7 @@ export function Contact() {
             </span>
             <Logo size={52} />
             <p className="relative max-w-sm text-[1.35rem] font-medium leading-snug tracking-[-0.02em] text-fg md:text-[1.55rem]">
-              Data science student. Builds models and operating systems from scratch.
+              I’d love to see what you’re working on, especially the part you’re still figuring out.
             </p>
           </GlassCard>
         </Reveal>
@@ -61,8 +62,8 @@ export function Contact() {
             />
             <Headline
               id="contact-title"
-              parts={["Got a hard problem?", { em: "Send it." }]}
-              className="relative text-[clamp(2.2rem,4.6vw,3.8rem)] font-medium leading-[1] tracking-[-0.045em] text-white"
+              parts={["What’s on", { em: "your desk?" }]}
+              className="relative text-balance text-[clamp(2.2rem,4.6vw,3.8rem)] font-medium leading-[1] tracking-[-0.045em] text-white"
             />
             <div className="relative mt-10 flex flex-wrap gap-3">
               <a href={`mailto:${SITE.email}`} className="btn btn-dark">
@@ -109,7 +110,7 @@ export function Footer() {
             </a>
           </li>
         </ul>
-        <p className="font-mono text-[0.7rem] text-dim">© 2026 Kushal Yadav · built from scratch, mostly</p>
+        <p className="font-mono text-[0.7rem] text-dim">© 2026 Kushal Yadav · design & code by me</p>
       </div>
     </footer>
   );

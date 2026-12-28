@@ -9,33 +9,33 @@ const ease = [0.16, 1, 0.3, 1] as const;
 
 export default function Hero() {
   return (
-    <section id="top" aria-labelledby="hero-title" className="relative flex min-h-[100svh] items-center pt-[calc(var(--nav-h)+2rem)] pb-16">
+    <section id="top" aria-labelledby="hero-title" className="relative flex min-h-[100svh] items-center overflow-x-clip pt-[calc(var(--nav-h)+2rem)] pb-16">
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-14 px-5 md:px-8 lg:grid-cols-[1.08fr_1fr] lg:gap-10">
-        <div>
+        <div className="copy-shade">
           <motion.div
             initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             transition={{ duration: 0.9, ease }}
           >
-            <Pill>data science @ SASTech</Pill>
+            <Pill>designer & developer</Pill>
           </motion.div>
 
           <Headline
             as="h1"
             id="hero-title"
             delay={0.15}
-            parts={["I build systems", { em: "from scratch." }]}
-            className="mt-7 text-[clamp(2.75rem,5.7vw,5.5rem)] font-medium leading-[0.96] tracking-[-0.045em] text-white"
+            parts={["Hi, I’m", { em: "Kushal Yadav." }]}
+            className="mt-7 max-w-[6em] text-balance text-[clamp(2.75rem,5.7vw,5.5rem)] font-medium leading-[0.96] tracking-[-0.045em] text-white"
           />
 
           <motion.p
             initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             transition={{ duration: 1, ease, delay: 0.75 }}
-            className="mt-7 max-w-[34rem] text-[1.06rem] leading-relaxed text-muted md:text-lg"
+            className="mt-7 max-w-[29rem] text-pretty text-[1.06rem] leading-relaxed text-muted md:text-lg"
           >
-            Language models in PyTorch, a Wayland desktop in Rust. I like finding out how things work, and what they
-            cost.
+            I trained a language model on children’s stories. Now I’m designing a Linux desktop and writing its
+            compositor in Rust. I have strong opinions about window blur.
           </motion.p>
 
           <motion.div
@@ -45,7 +45,7 @@ export default function Hero() {
             className="mt-9 flex flex-wrap items-center gap-3"
           >
             <a href="#work" className="btn btn-blue">
-              See the work
+              My projects
               <span aria-hidden>↓</span>
             </a>
             <a href={SITE.github} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">

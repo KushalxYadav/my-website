@@ -6,7 +6,7 @@ import "@fontsource-variable/inter/index.css";
 import "./globals.css";
 import { asset, SITE } from "@/lib/content";
 
-const title = "Kushal Yadav: systems from scratch";
+const title = "Kushal Yadav — Designer & Developer";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url + "/"),
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     siteName: SITE.name,
     title,
     description: SITE.description,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Kushal Yadav: I build systems from scratch." }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Kushal Yadav, designer and developer, alongside a replay of NCM-Mini training." }],
     locale: "en_US",
   },
   twitter: {

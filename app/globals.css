@@ -86,6 +86,22 @@ html.lenis body {
   padding-right: 0.04em;
 }
 
+/* Keep the light strands visible around the copy without washing out the type. */
+.copy-shade {
+  position: relative;
+  isolation: isolate;
+}
+.copy-shade::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: -1rem;
+  background: var(--color-ink);
+  opacity: 0.78;
+  filter: blur(1.5rem);
+}
+
 /* Grain overlay */
 .grain {
   position: fixed;

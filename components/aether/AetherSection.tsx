@@ -327,7 +327,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
         )}
 
         {/* The captions as real text: read by screen readers and search engines; their layout positions the canvas glyphs */}
-        <p className="sr-only">Project 02. A slow fall into a black hole, where each layer of the system falls in turn.</p>
+        <p className="sr-only">Project 02. Aether OS, my Linux desktop. Each layer of the desktop falls into a black hole as you scroll.</p>
         <ol className="ae-caps-wrap pointer-events-none absolute inset-0">
           {CAPTIONS.map((s, i) => (
             <li
@@ -335,7 +335,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
               ref={(el) => {
                 capRefs.current[i] = el;
               }}
-              className="ae-cap ae-ghost absolute inset-x-6 bottom-[10svh] max-w-[30rem] md:inset-x-auto md:bottom-auto md:left-[max(2rem,calc((100vw-80rem)/2+2rem))] md:top-1/2 md:-translate-y-1/2"
+              className="ae-cap ae-ghost absolute left-6 right-10 bottom-[10svh] max-w-[30rem] md:inset-x-auto md:bottom-auto md:left-[max(2rem,calc((100vw-80rem)/2+2rem))] md:top-1/2 md:-translate-y-1/2"
               style={{ opacity: 0 }}
             >
               <p className="font-[500] text-[0.6875rem] uppercase tracking-[0.28em] text-[#8e8fb8]" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
@@ -353,7 +353,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
         </ol>
 
         {/* Finale */}
-        <div className="ae-finale absolute inset-0 grid place-items-center px-6 text-center">
+        <div className="ae-finale absolute inset-0 grid place-items-center px-10 text-center md:px-6">
           <div>
             <h2
               id="aether-title"
@@ -365,15 +365,15 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
               <span data-w="">ΛETHER</span> <span data-w="" className="text-[0.42em] tracking-[0.2em] text-[#8e8fb8]">OS</span>
             </h2>
             <div ref={subRef} style={{ opacity: 0, visibility: "hidden" }}>
-              <p className="mx-auto mt-7 max-w-md text-[1.02rem] font-light text-[#eff2ff]/80" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
+              <p className="mx-auto mt-7 max-w-md text-balance text-[1.02rem] font-light text-[#eff2ff]/80" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
                 {FINAL.text}
               </p>
               <div className="mt-9 flex flex-wrap justify-center gap-3" style={{ fontFamily: '"Inter Variable", Inter, sans-serif' }}>
                 <AeLink href={LINKS.aetherRepo} strong>
-                  GitHub <span aria-hidden>↗</span>
+                  GitHub <span aria-hidden className="font-sans">↗</span>
                 </AeLink>
                 <AeLink href={LINKS.aetherCaseStudy}>
-                  Case study <span aria-hidden>→</span>
+                  Design notes <span aria-hidden>→</span>
                 </AeLink>
               </div>
             </div>
@@ -381,7 +381,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
         </div>
 
         {/* Step indicator 01–07 */}
-        <nav aria-label="ΛETHER steps" className="js-only absolute right-4 top-1/2 -translate-y-1/2 md:right-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
+        <nav aria-label="ΛETHER steps" className="js-only absolute right-2 top-1/2 -translate-y-1/2 md:right-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
           <ol className="flex flex-col gap-1">
             {AETHER_STEPS.map((s, i) => (
               <li key={s.key}>
@@ -396,7 +396,7 @@ export default function AetherSection({ debug = false }: { debug?: boolean }) {
                     {s.label}
                   </span>
                   <span className={`ae-caps tabular-nums transition-colors duration-700 ${step === i ? "!text-[#eff2ff]" : "opacity-50"}`}>{String(i + 1).padStart(2, "0")}</span>
-                  <span className={`block h-px transition-all duration-700 ${step === i ? "w-6 bg-[#eff2ff]" : "w-3 bg-[#8e8fb8]/40"}`} />
+                  <span className={`hidden h-px transition-all md:block duration-700 ${step === i ? "w-6 bg-[#eff2ff]" : "w-3 bg-[#8e8fb8]/40"}`} />
                 </button>
               </li>
             ))}
